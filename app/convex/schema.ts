@@ -13,7 +13,9 @@ export default defineSchema({
   // username-ul si credentialele sunt gestionate de Convex Auth; aici doar campurile aplicatiei.
   users: defineTable({
     role: v.optional(v.union(v.literal("student"), v.literal("admin"))),
-  }),
+    // doar pentru utilizatorii fictivi din datele de test (D6): "test_..."; nu se pot autentifica
+    testUsername: v.optional(v.string()),
+  }).index("by_testUsername", ["testUsername"]),
 
   places: defineTable({
     name: v.string(),
@@ -25,7 +27,11 @@ export default defineSchema({
     openingHours: v.string(),
     avgRatings: ratings,
     reviewCount: v.number(),
-  }).index("by_type", ["type"]),
+    // id-ul OpenStreetMap (ex. "node/123") pentru locurile importate din GeoJSON (D3/B11)
+    osmId: v.optional(v.string()),
+  })
+    .index("by_type", ["type"])
+    .index("by_osmId", ["osmId"]),
 
   reviews: defineTable({
     placeId: v.id("places"),

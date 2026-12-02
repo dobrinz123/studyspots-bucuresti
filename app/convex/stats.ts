@@ -1,12 +1,18 @@
 import { query } from "./_generated/server";
+import { computeStats } from "../src/dashboard/stats";
 
 const KEYS = ["crowdedness", "outlets", "quietness", "wifi", "safety"] as const;
+const MAX_REVIEWS = 20000;
 
-// Statistici pentru dashboard: totaluri, medii pe criterii, locuri pe tip, top locuri.
+// Statistici pentru dashboard (B10 + D5).
+// Campurile de sus (totaluri, medii, top 5) raman pentru compatibilitate; `places`, `placeCount`,
+// `reviewers` si `weekly` sunt formatul DashboardStats din src/dashboard/stats.ts, calculat cu
+// aceeasi functie ca in varianta demonstrativa a dashboard-ului.
 export const dashboard = query({
   args: {},
   handler: async (ctx) => {
     const places = await ctx.db.query("places").take(1000);
+    const reviews = await ctx.db.query("reviews").take(MAX_REVIEWS);
     const totalReviews = places.reduce((s, p) => s + p.reviewCount, 0);
 
     const averages = { crowdedness: 0, outlets: 0, quietness: 0, wifi: 0, safety: 0 };
@@ -33,6 +39,20 @@ export const dashboard = query({
       .sort((a, b) => b.overall - a.overall || b.reviewCount - a.reviewCount)
       .slice(0, 5);
 
-    return { totalPlaces: places.length, totalReviews, averages, placesByType, topPlaces };
+    const detailed = computeStats(
+      places.map((p) => ({ id: p._id, name: p.name, type: p.type })),
+      reviews.map((r) => ({ placeId: r.placeId, userId: r.userId, ratings: r.ratings, createdAt: r.createdAt })),
+      Date.now(),
+    );
+
+    return {
+      totalPlaces: places.length,
+      totalReviews,
+      averages,
+      placesByType,
+      topPlaces,
+      ...detailed,
+      truncated: reviews.length === MAX_REVIEWS,
+    };
   },
 });
