@@ -9,10 +9,20 @@ import Legend from "./Legend";
 import PlaceDetails from "./PlaceDetails";
 import Sidebar, { type LocateState } from "./Sidebar";
 import { Icon } from "./icons";
+import Dashboard from "./dashboard/Dashboard";
 import { noFilters, overallScore, type Filters, type LatLng, type Place } from "./placeMeta";
 import "./app.css";
 
+type View = "map" | "dashboard";
+const viewFromHash = (): View => (window.location.hash === "#/statistici" ? "dashboard" : "map");
+
 export default function App() {
+  const [view, setView] = useState<View>(viewFromHash);
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<LatLng | null>(null);
@@ -116,49 +126,65 @@ export default function App() {
             <span className="brand-city">București</span>
           </span>
         </a>
+        <nav className="views" aria-label="Pagini">
+          <a href="#/" className={view === "map" ? "on" : ""} aria-current={view === "map" ? "page" : undefined}>
+            Hartă
+          </a>
+          <a
+            href="#/statistici"
+            className={view === "dashboard" ? "on" : ""}
+            aria-current={view === "dashboard" ? "page" : undefined}
+          >
+            Statistici
+          </a>
+        </nav>
         <AuthPanel />
       </header>
 
-      <main className="layout">
-        <Sidebar
-          filters={filters}
-          onFiltersChange={setFilters}
-          places={sorted}
-          total={allPlaces?.length ?? 0}
-          distances={distances}
-          nearestId={nearestId}
-          selectedId={selectedId}
-          onSelectPlace={selectPlace}
-          locate={locate}
-          onLocate={locateMe}
-          onPickOnMap={() => setLocate({ status: "picking" })}
-          onClearLocation={clearLocation}
-        />
-
-        <div className="map-area">
-          <MapView
+      {view === "dashboard" ? (
+        <Dashboard />
+      ) : (
+        <main className="layout">
+          <Sidebar
+            filters={filters}
+            onFiltersChange={setFilters}
             places={sorted}
-            selectedId={selectedId}
+            total={allPlaces?.length ?? 0}
+            distances={distances}
             nearestId={nearestId}
-            userLocation={userLocation}
-            pickMode={locate.status === "picking"}
-            focus={focus}
-            detailsOpen={selected !== null}
-            onSelect={selectFromMap}
-            onPick={(location) => setMyLocation(location, "map")}
+            selectedId={selectedId}
+            onSelectPlace={selectPlace}
+            locate={locate}
+            onLocate={locateMe}
+            onPickOnMap={() => setLocate({ status: "picking" })}
+            onClearLocation={clearLocation}
           />
-          {locate.status === "picking" && <div className="map-banner">Dă click pe hartă acolo unde ești</div>}
-          <Legend />
-          {selected && (
-            <PlaceDetails
-              place={selected}
-              distanceKm={distances?.get(selected._id)}
-              isNearest={selected._id === nearestId}
-              onClose={() => setSelectedId(null)}
+
+          <div className="map-area">
+            <MapView
+              places={sorted}
+              selectedId={selectedId}
+              nearestId={nearestId}
+              userLocation={userLocation}
+              pickMode={locate.status === "picking"}
+              focus={focus}
+              detailsOpen={selected !== null}
+              onSelect={selectFromMap}
+              onPick={(location) => setMyLocation(location, "map")}
             />
-          )}
-        </div>
-      </main>
+            {locate.status === "picking" && <div className="map-banner">Dă click pe hartă acolo unde ești</div>}
+            <Legend />
+            {selected && (
+              <PlaceDetails
+                place={selected}
+                distanceKm={distances?.get(selected._id)}
+                isNearest={selected._id === nearestId}
+                onClose={() => setSelectedId(null)}
+              />
+            )}
+          </div>
+        </main>
+      )}
     </div>
   );
 }

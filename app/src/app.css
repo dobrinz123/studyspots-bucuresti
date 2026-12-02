@@ -55,6 +55,34 @@
   color: var(--text-muted);
 }
 
+/* navigarea Harta / Statistici */
+.views {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  margin-left: 12px;
+}
+
+.views a {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.views a:hover {
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+.views a.on {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
 .layout {
   flex: 1;
   min-height: 0;
