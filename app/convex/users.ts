@@ -5,7 +5,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 
 export const createUser = internalMutation({
   args: {
-    method: v.object({ name: v.literal("usernamePasskey"), profile: v.object({}) }),
+    method: v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }),
   },
   returns: v.id("users"),
   handler: async (ctx) => {
