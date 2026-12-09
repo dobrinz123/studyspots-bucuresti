@@ -3,22 +3,31 @@ title StudySpots - Cazuri de utilizare
 left to right direction
 actor "Vizitator" as V
 actor "Student" as S
+actor "Proprietar loc" as P
 actor "Administrator" as A
 S --|> V
+P --|> S
 A --|> S
 rectangle "StudySpots Bucuresti" {
   usecase "Inregistrare / autentificare" as UC0
   usecase "Vizualizare locuri pe harta" as UC1
   usecase "Filtrare dupa tip si criterii" as UC2
   usecase "Gasire cel mai apropiat loc" as UC3
-  usecase "Consultare detalii loc" as UC4
+  usecase "Consultare detalii loc\n(inclusiv ocuparea acum)" as UC4
   usecase "Vizualizare dashboard statistici" as UC5
   usecase "Adaugare recenzie\n(rating pe 5 criterii)" as UC6
   usecase "Gestionare favorite" as UC7
+  usecase "Check-in / check-out\nla un loc" as UC12
+  usecase "Revendicare loc\n(cerere de proprietar)" as UC13
+  usecase "Editare detalii loc propriu\n(program, descriere, anunt)" as UC14
+  usecase "Raspuns la recenzii" as UC15
+  usecase "Statistici loc propriu" as UC16
   usecase "Adaugare loc pe harta" as UC8
-  usecase "Editare loc" as UC9
+  usecase "Editare / mutare loc" as UC9
   usecase "Stergere loc" as UC10
   usecase "Moderare recenzii" as UC11
+  usecase "Aprobare / respingere\nrevendicari" as UC17
+  usecase "Import locuri noi\n(scraper, din consola)" as UC18
 }
 V --> UC0
 V --> UC1
@@ -28,8 +37,19 @@ V --> UC4
 V --> UC5
 S --> UC6
 S --> UC7
+S --> UC12
+S --> UC13
+P --> UC14
+P --> UC15
+P --> UC16
 A --> UC8
 A --> UC9
 A --> UC10
 A --> UC11
+A --> UC17
+A --> UC18
+UC12 ..> UC0 : «include»
+UC13 ..> UC0 : «include»
+UC6 ..> UC0 : «include»
+UC7 ..> UC0 : «include»
 @enduml

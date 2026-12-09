@@ -8,3 +8,9 @@ build/
 docs/diagrams/out/
 .DS_Store
 *.log
+
+# materiale personale / de curs (nu se urcă)
+m0.pdf
+proj_isi.pdf
+todo-manual.md
+check_tasks_fs_*.md

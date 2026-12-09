@@ -1,29 +1,35 @@
 @startuml
 title Arhitectura generala a aplicatiei GIS - StudySpots Bucuresti
 
- 
-
 left to right direction
 skinparam componentStyle rectangle
 
-actor "Utilizator\n(Student / Administrator)" as U
+actor "Utilizator\n(Vizitator / Student /\nProprietar loc / Administrator)" as U
 component "Interfata web\n(React + TypeScript)" as UI
 component "Harta\n(ArcGIS Maps SDK for JavaScript)" as MAP
 component "Dashboard statistici\n(Chart.js)" as DASH
 component "Geolocation API\n(browser)" as GEO
 component "Logica aplicatiei / API\n(functii Convex: query / mutation)" as API
 component "Autentificare si roluri\n(Convex Auth)" as AUTH
+component "Functii programate\n(Convex scheduler / cron:\nexpirarea check-in-urilor)" as CRON
 cloud "ArcGIS Online\nbasemap" as GIS
-database "Baza de date Convex\nusers, places,\nreviews, favorites" as DB
-file "GeoJSON\nlocuri OpenStreetMap" as OSM
+database "Baza de date Convex\nusers, places, reviews, favorites,\ncheckIns, ownerClaims" as DB
+file "GeoJSON\nstudy-places.geojson" as GJ
+component "Scraper locatii (D9)\nscripts Node.js" as SCR
+cloud "OpenStreetMap\n(Overpass API)" as OSM
+cloud "Overture Maps\nPlaces" as OVT
 
 U --> UI
 UI --> MAP
 UI --> DASH
-UI --> GEO : pozitia utilizatorului
+UI --> GEO : pozitia utilizatorului\n(cel mai apropiat loc, check-in)
 MAP --> GIS : afisare harta
 UI --> API : WebSocket (query-uri reactive)
-API --> AUTH : verificare sesiune / rol
+API --> AUTH : verificare sesiune / rol /\nproprietar loc
 API --> DB : citire / scriere date
-OSM --> API : import initial locuri
+CRON --> DB : expira check-in-urile
+SCR --> OSM : locuri (ODbL)
+SCR --> OVT : locuri (CDLA / Apache 2.0)
+SCR --> GJ : acelasi format GeoJSON
+GJ --> API : import (importData:places)
 @enduml
