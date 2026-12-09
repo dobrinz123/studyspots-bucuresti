@@ -1,0 +1,24 @@
+@startuml
+title Gasirea celui mai apropiat loc
+|Student|
+start
+:Apasa "Cel mai apropiat loc";
+|Sistem|
+:Cere pozitia prin Geolocation API;
+if (Permisiune acordata si pozitie obtinuta?) then (Da)
+  :Deseneaza markerul "Pozitia mea" pe harta;
+  :Calculeaza distanta geodezica pana la\nfiecare loc care respecta filtrele active;
+  if (Exista locuri dupa filtrare?) then (Da)
+    :Sorteaza lista dupa distanta;
+    :Centreaza harta pe cel mai apropiat loc\nsi deschide detaliile lui;
+    |Student|
+    :Consulta locul si distanta in km;
+  else (Nu)
+    |Sistem|
+    :Afiseaza "Niciun loc nu respecta filtrele";
+  endif
+else (Nu)
+  :Afiseaza mesaj de eroare\n(permisiune refuzata / pozitie indisponibila);
+endif
+stop
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+title Arhitectura generala a aplicatiei GIS - StudySpots Bucuresti
+
+ 
+
+left to right direction
+skinparam componentStyle rectangle
+
+actor "Utilizator\n(Student / Administrator)" as U
+component "Interfata web\n(React + TypeScript)" as UI
+component "Harta\n(ArcGIS Maps SDK for JavaScript)" as MAP
+component "Dashboard statistici\n(Chart.js)" as DASH
+component "Geolocation API\n(browser)" as GEO
+component "Logica aplicatiei / API\n(functii Convex: query / mutation)" as API
+component "Autentificare si roluri\n(Convex Auth)" as AUTH
+cloud "ArcGIS Online\nbasemap" as GIS
+database "Baza de date Convex\nusers, places,\nreviews, favorites" as DB
+file "GeoJSON\nlocuri OpenStreetMap" as OSM
+
+U --> UI
+UI --> MAP
+UI --> DASH
+UI --> GEO : pozitia utilizatorului
+MAP --> GIS : afisare harta
+UI --> API : WebSocket (query-uri reactive)
+API --> AUTH : verificare sesiune / rol
+API --> DB : citire / scriere date
+OSM --> API : import initial locuri
+@enduml
