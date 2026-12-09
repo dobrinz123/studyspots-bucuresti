@@ -1,51 +1,112 @@
 import { useEffect, useRef, useState } from "react";
 import { Authenticated, Unauthenticated, AuthLoading, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useSignInWithUsernamePasskey } from "@convex-dev/auth/methods/username-passkey/react";
+import {
+  useSignInWithUsernamePassword,
+  useSignUpWithUsernamePassword,
+} from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../convex/_generated/api";
 import { Icon } from "./icons";
 
-// Formularul se monteaza doar cand utilizatorul deschide "Intra in cont": cat timp e pe pagina,
-// hook-ul de passkey porneste completarea automata, care pe Windows deschide fereastra Windows Hello.
+type Mode = "signIn" | "signUp";
+
+// mesaje in romana pentru codurile de eroare primite de la Convex Auth
+function errorMessage(userError: { error: string; minimumLength?: number; retryAfterMs?: number }) {
+  switch (userError.error) {
+    case "INVALID_CREDENTIALS":
+    case "USER_NOT_FOUND":
+      return "Username sau parolă greșită.";
+    case "USERNAME_TAKEN":
+      return "Username-ul e deja folosit. Alege altul.";
+    case "PASSWORD_TOO_SHORT":
+      return `Parola trebuie să aibă minim ${userError.minimumLength ?? 10} caractere.`;
+    case "PASSWORD_TOO_LONG":
+      return "Parola e prea lungă.";
+    case "PASSWORD_TOO_COMMON":
+      return "Parola e prea des folosită. Alege una mai puțin previzibilă.";
+    case "PASSWORD_HAS_SURROUNDING_WHITESPACE":
+      return "Parola nu poate începe sau termina cu spațiu.";
+    case "USERNAME_HAS_INVALID_CHARACTERS":
+      return "Username-ul conține caractere nepermise.";
+    case "USERNAME_HAS_SURROUNDING_WHITESPACE":
+      return "Username-ul nu poate începe sau termina cu spațiu.";
+    case "USERNAME_TOO_SHORT":
+    case "USERNAME_TOO_LONG":
+      return "Username-ul are o lungime nepermisă.";
+    case "RATE_LIMITED":
+      return `Prea multe încercări. Mai încearcă în ${Math.ceil((userError.retryAfterMs ?? 60000) / 1000)} secunde.`;
+    default:
+      return "Ceva n-a mers. Încearcă din nou.";
+  }
+}
+
 function SignInForm({ onClose }: { onClose: () => void }) {
-  const { signIn, pending, autofill } = useSignInWithUsernamePasskey(api.auth);
+  const [mode, setMode] = useState<Mode>("signIn");
+  const { signIn, pending: signingIn } = useSignInWithUsernamePassword(api.auth);
+  const { signUp, pending: signingUp } = useSignUpWithUsernamePassword(api.auth);
   const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const pending = signingIn || signingUp;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const result = await signIn({ username });
-    if (result.status !== "complete") setError(String(result.userError.error));
+    const credentials = { username: username.trim(), password };
+    const result = mode === "signIn" ? await signIn(credentials) : await signUp(credentials);
+    if (result.status !== "complete") setError(errorMessage(result.userError));
   }
 
-  // autofill.lastError e un obiect { error }; CEREMONY_ABORTED = utilizatorul a inchis fereastra de passkey
-  const autofillError = autofill.lastError && autofill.lastError.error !== "CEREMONY_ABORTED" ? autofill.lastError.error : null;
-  const message = error ?? autofillError;
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError(null);
+  }
 
   return (
     <form className="auth-popover" onSubmit={submit}>
       <div className="auth-popover-head">
-        <h3>Intră în cont</h3>
+        <div className="auth-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === "signIn"} className={mode === "signIn" ? "on" : ""} onClick={() => switchMode("signIn")}>
+            Intră în cont
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "signUp"} className={mode === "signUp" ? "on" : ""} onClick={() => switchMode("signUp")}>
+            Cont nou
+          </button>
+        </div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Închide">
           <Icon name="close" size={16} />
         </button>
       </div>
-      <p className="muted">Scrie un username. Dacă e cont nou, se creează o passkey (Windows Hello, PIN sau telefon).</p>
       <input
+        id="username"
+        name="username"
         className="input"
         value={username}
         onChange={(e) => setUsername(e.target.value)}
         placeholder="Username"
-        autoComplete="username webauthn"
+        autoComplete="username"
         aria-label="Username"
         autoFocus
         required
+        disabled={pending}
+      />
+      <input
+        id="password"
+        name="password"
+        type="password"
+        className="input"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder={mode === "signUp" ? "Parolă (minim 10 caractere)" : "Parolă"}
+        autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+        aria-label="Parolă"
+        required
+        disabled={pending}
       />
       <button type="submit" className="btn btn-primary btn-block" disabled={pending}>
-        {pending ? "Se conectează..." : "Continuă"}
+        {pending ? "Se conectează..." : mode === "signIn" ? "Intră în cont" : "Creează contul"}
       </button>
-      {message && <div className="error">{message}</div>}
+      {error && <div className="error">{error}</div>}
     </form>
   );
 }
