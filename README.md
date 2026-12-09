@@ -1,32 +1,29 @@
-# <Titlu proiect> (de completat după alegerea temei)
+# StudySpots București
 
-Proiect ISI – Etapa M0 (definirea temei și documentația inițială).
-Cerințe sursă: https://ocw.cs.pub.ro/courses/isi/laboratoare/08
+Proiect ISI – aplicație web GIS pentru găsirea locurilor de învățat din București (biblioteci, cafenele, coworking), cu recenzii pe criterii de studiu.
+
+Echipa: Dobrin David Marius 342C5 (lider), Rusu Andrei Alexandru 342C5, Susai Florian 342C5.
 
 ## Structură
 
 ```
 docs/
-  00-brainstorming-tema.md      # pentru discuția cu echipa (alegerea temei)
-  01-documentatie-initiala.md   # documentația M0 (min. 5 pagini) – copie locală pentru Docmost
-  diagrams/                     # surse PlantUML (.puml) – generați PNG/SVG în diagrams/out
-app/                            # aplicatia: Vite + React + TypeScript + Convex + ArcGIS
+  Documentație proiect/     # documentația (4 pagini .md) cu schemele ca imagini în diagrame/
+  docmost/                  # aceleași pagini, cu schemele ca blocuri PlantUML – pentru import în Docmost
+  diagrams/                 # sursele PlantUML (.puml) ale schemelor
+app/                        # aplicația: Vite + React + TypeScript + Convex + ArcGIS
 ```
 
-## Pași M0
-
-1. Discutați și alegeți tema: `docs/00-brainstorming-tema.md`.
-2. Creați cont Docmost cu mail-ul de student, adăugați un Space cu numele echipei/proiectului, selectați coordonatorul.
-3. Copiați structura din `docs/01-documentatie-initiala.md` în Docmost (după modelul din cerință) și împărțiți secțiunile între membri.
-4. Creați board Trello (Backlog, To Do, In Progress, Review, Done), adăugați membrii și cadrul didactic.
-5. Creați repository GitHub cu acest README, accesibil cadrului didactic.
-6. Adaptați diagramele din `docs/diagrams/` la tema aleasă.
+Documentația: [Documentație proiect](docs/Documentație%20proiect/Documentație%20proiect.md) ·
+[Introducere](docs/Documentație%20proiect/Introducere.md) ·
+[Documentație funcțională și tehnică](docs/Documentație%20proiect/Documentație%20funcțională%20și%20tehnică.md) ·
+[Organizare proiect](docs/Documentație%20proiect/Organizare%20proiect.md)
 
 ## Randare diagrame PlantUML
 
 ```powershell
 # necesită Java + plantuml.jar, sau extensia PlantUML din VS Code
-java -jar plantuml.jar -tsvg -o out docs/diagrams/*.puml
+java -jar plantuml.jar -tpng -o "../Documentație proiect/diagrame" docs/diagrams/*.puml
 ```
 
 ## Rulare aplicație (app/)
