@@ -7,38 +7,55 @@ skinparam defaultFontSize 12
 skinparam LegendBackgroundColor white
 skinparam LegendBorderColor white
 
-!define X() <#FFFF40>　
+' Culori: albastru = Dobrin, verde = Andrei, portocaliu = Florian, gri = toata echipa.
+' L13 este saptamana de rezerva (corectarea bug-urilor si publicarea aplicatiei).
+!define D() <#9CC9F5>　
+!define A() <#A8E6A1>　
+!define F() <#F8C67E>　
+!define T() <#C8C8C8>　
 !define O() <#FFFFFF>　
 
 legend
-| Task | Responsabil | L7 | L8 | L10 | L11 | L12 | L13 |
-| T1 Repo, Trello, Docmost | Dobrin David Marius | X() | O() | O() | O() | O() | O() |
-| T2 Init Vite + Convex | Dobrin David Marius | X() | O() | O() | O() | O() | O() |
-| T3 Schema BD | Dobrin David Marius | X() | X() | O() | O() | O() | O() |
-| T4 Autentificare | Dobrin David Marius | O() | X() | O() | O() | O() | O() |
-| T5 Roluri | Dobrin David Marius | O() | X() | O() | O() | O() | O() |
-| T6 API listare locuri | Dobrin David Marius | O() | X() | X() | O() | O() | O() |
-| T7 API CRUD locuri | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
-| T8 API recenzii | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
-| T9 API filtrare / nearest | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
-| T10 API favorite | Dobrin David Marius | O() | O() | O() | X() | O() | O() |
-| T11 Mod admin pe harta | Dobrin David Marius | O() | O() | O() | X() | X() | O() |
-| T12 Init harta ArcGIS | Rusu Andrei Alexandru | X() | X() | O() | O() | O() | O() |
-| T13 Locuri pe harta | Rusu Andrei Alexandru | O() | X() | O() | O() | O() | O() |
-| T14 Legenda | Rusu Andrei Alexandru | O() | X() | O() | O() | O() | O() |
-| T15 Panou detalii | Rusu Andrei Alexandru | O() | O() | X() | O() | O() | O() |
-| T16 Filtre | Rusu Andrei Alexandru | O() | O() | X() | O() | O() | O() |
-| T17 Cel mai apropiat loc | Rusu Andrei Alexandru | O() | O() | X() | X() | O() | O() |
-| T18 Formular recenzie | Rusu Andrei Alexandru | O() | O() | O() | X() | O() | O() |
-| T19 Favorite UI | Rusu Andrei Alexandru | O() | O() | O() | X() | X() | O() |
-| T20 OSM -> GeoJSON | Susai Florian | O() | X() | O() | O() | O() | O() |
-| T21 Import GeoJSON | Susai Florian | O() | X() | X() | O() | O() | O() |
-| T22 Date de test | Susai Florian | O() | O() | X() | O() | O() | O() |
-| T23 Query statistici | Susai Florian | O() | O() | X() | X() | O() | O() |
-| T24 Dashboard grafice | Susai Florian | O() | O() | O() | X() | O() | O() |
-| T25 Moderare recenzii | Susai Florian | O() | O() | O() | O() | X() | O() |
-| T26 Testare API | Susai Florian | O() | O() | O() | O() | X() | O() |
-| T27 Integrare, deploy, prezentare | Toata echipa | O() | O() | O() | O() | X() | X() |
+| Task | Responsabil | L8 | L10 | L11 | L12 | L13 | L14 |
+| B1 Schema BD + diagrama ER | Dobrin David Marius | O() | D() | O() | O() | O() | O() |
+| B2 Setup backend Convex, .env | Dobrin David Marius | O() | D() | O() | O() | O() | O() |
+| B3 Inregistrare + login, sesiune JWT | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B4 Roluri student / admin | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B5 API locatii (GeoJSON, CRUD admin) | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B6 API recenzii (5 criterii, medii) | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B7 API favorite | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B8 API filtrare | Dobrin David Marius | O() | O() | D() | O() | O() | O() |
+| B9 API cel mai apropiat loc | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| B10 API statistici dashboard | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| B11 Import date initiale din GeoJSON | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| B12 Testare endpoint-uri (Postman) | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| B13 API check-in (nou) | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| B14 API proprietar loc (nou) | Dobrin David Marius | O() | O() | O() | D() | O() | O() |
+| F1 Setup frontend + ArcGIS, rute | Rusu Andrei Alexandru | O() | A() | O() | O() | O() | O() |
+| F2 Harta + locatiile din API | Rusu Andrei Alexandru | O() | A() | O() | O() | O() | O() |
+| F3 Simboluri pe tip + legenda | Rusu Andrei Alexandru | O() | O() | A() | O() | O() | O() |
+| F4 Popup / panou detalii loc | Rusu Andrei Alexandru | O() | O() | A() | O() | O() | O() |
+| F5 Formular recenzie (5 criterii) | Rusu Andrei Alexandru | O() | O() | A() | O() | O() | O() |
+| F6 Panou filtrare | Rusu Andrei Alexandru | O() | O() | A() | O() | O() | O() |
+| F7 Locatia mea, cel mai apropiat, ruta | Rusu Andrei Alexandru | O() | O() | O() | A() | O() | O() |
+| F8 Login / register, optiuni admin ascunse | Rusu Andrei Alexandru | O() | O() | A() | O() | O() | O() |
+| F9 Mod admin pe harta | Rusu Andrei Alexandru | O() | O() | O() | A() | O() | O() |
+| F10 Pagina Favorite | Rusu Andrei Alexandru | O() | O() | O() | A() | O() | O() |
+| F11 Mesaje eroare / incarcare, mobil | Rusu Andrei Alexandru | O() | O() | O() | A() | O() | O() |
+| F12 Check-in in interfata (nou) | Rusu Andrei Alexandru | O() | O() | O() | A() | O() | O() |
+| F13 Panou proprietar + revendicari (nou) | Rusu Andrei Alexandru | O() | O() | O() | A() | A() | O() |
+| D1 Documentatia M0 | Susai Florian | F() | O() | O() | O() | O() | O() |
+| D2 Board Trello + README | Susai Florian | F() | O() | O() | O() | O() | O() |
+| D3 Date GIS din OSM -> GeoJSON | Susai Florian | O() | F() | O() | O() | O() | O() |
+| D4 Mockup UI (cu Andrei) | Susai Florian | F() | O() | O() | O() | O() | O() |
+| D5 Dashboard Chart.js | Susai Florian | O() | O() | F() | O() | O() | O() |
+| D6 Date de test | Susai Florian | O() | O() | O() | F() | O() | O() |
+| D7 Testare end-to-end + bug-uri | Susai Florian | O() | O() | O() | F() | F() | O() |
+| D8 Prezentari + documentatie finala | Susai Florian | O() | F() | F() | F() | F() | F() |
+| D9 Scraper locatii multi-sursa (nou) | Susai Florian | O() | O() | F() | O() | O() | O() |
+| D10 Dashboard: check-in + proprietar (nou) | Susai Florian | O() | O() | O() | F() | O() | O() |
+| Corectare bug-uri, publicare | Toata echipa | O() | O() | O() | O() | T() | O() |
+| Prezentare finala + demo | Toata echipa | O() | O() | O() | O() | O() | T() |
 endlegend
 
 @enduml
