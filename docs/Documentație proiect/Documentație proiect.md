@@ -14,7 +14,7 @@
 
 | Resursă | Link | Observații |
 | --- | --- | --- |
-| Board Trello | [https://trello.com/b/&lt;board-id&gt;](https://trello.com) | Membrii echipei și cadrul didactic adăugați. Coloane: Backlog, To Do, In Progress, Review, Done. |
+| Board Trello | [https://trello.com/b/KF7M3PPl](https://trello.com/b/KF7M3PPl/studyspots-bucure%C8%99ti-proiect-isi) | Membrii echipei și cadrul didactic se adaugă pe board. Coloane: Backlog, To Do, In Progress, Review, Done. |
 | Repository GitHub | [https://github.com/dobrinz123/studyspots-bucuresti](https://github.com/dobrinz123/studyspots-bucuresti) | Conține README cu pașii de rulare; accesibil cadrului didactic. |
 | Aplicația (demo final) | https://example.com | Se completează după publicarea aplicației. |
 
