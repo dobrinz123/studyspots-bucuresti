@@ -21,13 +21,6 @@ entity "places" as places {
   avgRatings : object (5 medii)
   reviewCount : number
   osmId : string
-  source : string (planificat)
-  sourceId : string (planificat)
-  ownerId : Id(users) <<FK>> (planificat)
-  website : string (planificat)
-  announcement : string (planificat)
-  temporarilyClosed : boolean (planificat)
-  checkInsNow : number (planificat)
 }
 entity "reviews" as reviews {
   *_id : Id(reviews) <<PK>>
@@ -41,9 +34,6 @@ entity "reviews" as reviews {
   *ratings.safety : 1..5
   comment : string
   createdAt : number
-  verifiedVisit : boolean (planificat)
-  ownerReply : string (planificat)
-  ownerReplyAt : number (planificat)
 }
 entity "favorites" as favorites {
   *_id : Id(favorites) <<PK>>
@@ -52,35 +42,8 @@ entity "favorites" as favorites {
   *placeId : Id(places) <<FK>>
   createdAt : number
 }
-entity "checkIns (planificat)" as checkIns {
-  *_id : Id(checkIns) <<PK>>
-  --
-  *userId : Id(users) <<FK>>
-  *placeId : Id(places) <<FK>>
-  *createdAt : number
-  *expiresAt : number
-  crowdNow : 1..5
-  distanceM : number
-}
-entity "ownerClaims (planificat)" as ownerClaims {
-  *_id : Id(ownerClaims) <<PK>>
-  --
-  *userId : Id(users) <<FK>>
-  *placeId : Id(places) <<FK>>
-  *message : string
-  *status : "pending" | "approved" | "rejected"
-  *createdAt : number
-  decidedBy : Id(users) <<FK>>
-  decidedAt : number
-  reason : string
-}
 users ||--o{ reviews
 places ||--o{ reviews
 users ||--o{ favorites
 places ||--o{ favorites
-users ||--o{ checkIns
-places ||--o{ checkIns
-users ||--o{ ownerClaims
-places ||--o{ ownerClaims
-users |o--o{ places : ownerId
 @enduml

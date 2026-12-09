@@ -1,8 +1,6 @@
 # Documentație proiect
 
-**StudySpots București** – aplicație web GIS pentru găsirea locurilor potrivite pentru învățat din București (biblioteci, cafenele, spații de coworking), cu recenzii pe criterii specifice studiului, check-in pentru ocuparea „acum", proprietari care își administrează locul și locuri adunate automat din surse de date deschise.
-
-Documentația o scriem toți: fiecare secțiune are un responsabil și un marcaj „versiune inițială" (scrisă la planificare) sau „versiune detaliată" (rescrisă de cel care a implementat partea respectivă). Regula și starea fiecărei secțiuni sunt în pagina **Organizare proiect**.
+**StudySpots București** – aplicație web GIS pentru găsirea locurilor potrivite pentru învățat din București (biblioteci, cafenele, spații de coworking), cu recenzii pe criterii specifice studiului.
 
 # 👥 Echipa proiectului
 
@@ -31,10 +29,5 @@ Documentația o scriem toți: fiecare secțiune are un responsabil și un marcaj
    - Modelarea procesului
    - Tehnologii
 3. **Organizare proiect**
-   - Împărțirea responsabilităților
    - Planificarea activităților
-   - Documentația: cine scrie și cum
    - Identificarea riscurilor
-4. **Testare**
-   - Mediul de test, cazurile de test, lista de bug-uri, rundele de testare
-5. **Ghid de utilizare**
