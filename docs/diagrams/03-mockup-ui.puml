@@ -1,7 +1,7 @@
 @startsalt
 title Mockup - vederea Harta
 {+
-  { <b>StudySpots București | [Harta] | [Statistici] | [Favorite] | [Locurile mele] | [Admin] | [Autentificare] }
+  { <b>StudySpots București | [Harta] | [Statistici] | . | . | . | [Autentificare] }
   --
   {
     {+
@@ -20,24 +20,14 @@ title Mockup - vederea Harta
       .
       .                 HARTA ArcGIS
       .        (markere pe tip de loc + pozitia mea)
-      .        (insigna pe marker: studenti aici acum)
       .
     } | {+
       <b>Detalii loc
       Adresa, program
-      Anunt proprietar: program prelungit in sesiune
       Aglomeratie 3.8 | Prize 4.2
       Liniste 4.5 | Wi-Fi 4.0
       Siguranta 4.6
-      Acum: 3 studenti aici | aglomerare 2/5
-      [Check-in aici] | [Check-out]
       [Favorit] | [Adauga recenzie]
-      --
-      <b>Recenzii
-      ana.m - Vizita confirmata - 4.6
-      Raspunsul proprietarului: Multumim!
-      --
-      Sunteti proprietarul? | [Revendica locul]
     }
   }
 }
