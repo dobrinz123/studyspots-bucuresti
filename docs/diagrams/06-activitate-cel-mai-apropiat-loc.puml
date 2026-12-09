@@ -2,23 +2,35 @@
 title Gasirea celui mai apropiat loc
 |Student|
 start
-:Apasa "Cel mai apropiat loc";
+:Seteaza filtrele (tip, note minime)\nsi apasa "Foloseste locatia mea";
 |Sistem|
 :Cere pozitia prin Geolocation API;
 if (Permisiune acordata si pozitie obtinuta?) then (Da)
-  :Deseneaza markerul "Pozitia mea" pe harta;
-  :Calculeaza distanta geodezica pana la\nfiecare loc care respecta filtrele active;
-  if (Exista locuri dupa filtrare?) then (Da)
-    :Sorteaza lista dupa distanta;
-    :Centreaza harta pe cel mai apropiat loc\nsi deschide detaliile lui;
-    |Student|
-    :Consulta locul si distanta in km;
+else (Nu)
+  :Afiseaza mesajul de eroare\nsi propune alegerea pe harta;
+  |Student|
+  if (Alege un punct pe harta?) then (Da)
+    :Face click pe harta in locul dorit;
   else (Nu)
     |Sistem|
-    :Afiseaza "Niciun loc nu respecta filtrele";
+    :Lista ramane sortata dupa nota;
+    stop
   endif
+endif
+|Sistem|
+:Deseneaza markerul "Pozitia mea" pe harta;
+:Calculeaza distanta geodezica pana la\nfiecare loc care respecta filtrele active;
+if (Exista locuri dupa filtrare?) then (Da)
+  fork
+    :Sorteaza lista dupa distanta;
+  fork again
+    :Marcheaza cel mai apropiat loc ("Cel mai aproape")\nsi incadreaza pozitia si locul pe harta;
+  end fork
+  |Student|
+  :Consulta locul si distanta;
 else (Nu)
-  :Afiseaza mesaj de eroare\n(permisiune refuzata / pozitie indisponibila);
+  |Sistem|
+  :Afiseaza "Niciun loc nu se potriveste filtrelor"\nsi butonul "Reseteaza filtrele";
 endif
 stop
 @enduml

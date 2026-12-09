@@ -1,0 +1,38 @@
+@startuml
+title Revendicarea unui loc de catre proprietar (planificat: B14, F13)
+|Proprietar|
+start
+:Deschide detaliile locului sau\nsi apasa "Revendica locul";
+|Sistem|
+if (Locul are deja proprietar\nsau o cerere in asteptare?) then (Da)
+  :Afiseaza "Locul are deja un proprietar"\nsau "Exista deja o cerere in asteptare";
+  stop
+else (Nu)
+endif
+|Proprietar|
+:Completeaza cererea: functia in local,\ndate de contact, dovada (site, e-mail oficial);
+|Sistem|
+:Salveaza cererea cu starea "pending";
+|Administrator|
+:Vede cererea in lista de revendicari;
+:Verifica dovada (site oficial, telefon);
+if (Cererea este valida?) then (Da)
+  |Sistem|
+  :Starea "approved", places.ownerId = proprietarul\n(decidedBy, decidedAt);
+  |Proprietar|
+  :Vede locul in "Locurile mele";
+  fork
+    :Editeaza programul, descrierea,\nanuntul, "inchis temporar";
+  fork again
+    :Raspunde la recenzii;
+  fork again
+    :Consulta statisticile locului;
+  end fork
+else (Nu)
+  |Sistem|
+  :Starea "rejected" + motivul;
+  |Proprietar|
+  :Vede motivul respingerii;
+endif
+stop
+@enduml
