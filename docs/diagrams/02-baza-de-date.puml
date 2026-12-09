@@ -1,0 +1,49 @@
+@startuml
+title StudySpots - Diagrama bazei de date (Convex)
+hide circle
+skinparam linetype ortho
+entity "users" as users {
+  *_id : Id(users) <<PK>>
+  --
+  role : "student" | "admin"
+  testUsername : string
+}
+entity "places" as places {
+  *_id : Id(places) <<PK>>
+  --
+  *name : string
+  *type : "library" | "cafe" | "coworking"
+  *address : string
+  *lat : number
+  *lng : number
+  description : string
+  openingHours : string
+  avgRatings : object (5 medii)
+  reviewCount : number
+  osmId : string
+}
+entity "reviews" as reviews {
+  *_id : Id(reviews) <<PK>>
+  --
+  *placeId : Id(places) <<FK>>
+  *userId : Id(users) <<FK>>
+  *ratings.crowdedness : 1..5
+  *ratings.outlets : 1..5
+  *ratings.quietness : 1..5
+  *ratings.wifi : 1..5
+  *ratings.safety : 1..5
+  comment : string
+  createdAt : number
+}
+entity "favorites" as favorites {
+  *_id : Id(favorites) <<PK>>
+  --
+  *userId : Id(users) <<FK>>
+  *placeId : Id(places) <<FK>>
+  createdAt : number
+}
+users ||--o{ reviews
+places ||--o{ reviews
+users ||--o{ favorites
+places ||--o{ favorites
+@enduml

@@ -1,0 +1,34 @@
+@startsalt
+title Mockup - vederea Harta
+{+
+  { <b>StudySpots București | [Harta] | [Statistici] | . | . | . | [Autentificare] }
+  --
+  {
+    {+
+      <b>Filtre
+      Tip: | ^Toate^
+      Liniste min. | ^4^
+      Prize min. | ^4^
+      Wi-Fi min. | ^3^
+      [Cel mai apropiat loc]
+      --
+      <b>Rezultate
+      Biblioteca Centrala Universitara - 0.8 km
+      Cafenea X - 1.2 km
+      Coworking Y - 2.4 km
+    } | {
+      .
+      .                 HARTA ArcGIS
+      .        (markere pe tip de loc + pozitia mea)
+      .
+    } | {+
+      <b>Detalii loc
+      Adresa, program
+      Aglomeratie 3.8 | Prize 4.2
+      Liniste 4.5 | Wi-Fi 4.0
+      Siguranta 4.6
+      [Favorit] | [Adauga recenzie]
+    }
+  }
+}
+@endsalt
