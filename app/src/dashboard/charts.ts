@@ -5,7 +5,6 @@ import {
   BarElement,
   CategoryScale,
   Chart,
-  Filler,
   LinearScale,
   LineController,
   LineElement,
@@ -26,7 +25,6 @@ Chart.register(
   CategoryScale,
   LinearScale,
   Tooltip,
-  Filler,
 );
 
 export type Theme = {

@@ -1,29 +1,30 @@
 // D5 – Dashboard: contractul de date pentru statistici si calculul lor.
 //
 // `DashboardStats` este forma propusa pentru raspunsul query-ului `stats:dashboard` (B10).
-// `computeStats` este o functie pura (fara DOM / fetch), deci poate fi folosita si pe server,
-// in convex/stats.ts, peste ctx.db.query("places") si ctx.db.query("reviews").
+// `computeStats` este o functie pura si deterministica (fara DOM / fetch / ceas), deci poate fi folosita si
+// pe server, in convex/stats.ts, peste ctx.db.query("places") si ctx.db.query("reviews"). "Acum" nu apare
+// aici: query-urile Convex sunt cache-uite, deci sfarsitul ferestrei saptamanale il stabileste clientul.
 
-export const PLACE_TYPES = ["library", "cafe", "coworking"] as const;
-export type PlaceType = (typeof PLACE_TYPES)[number];
+// Numele tipurilor si ale criteriilor vin din placeMeta.ts (aceleasi ca pe harta si in filtre).
+import { criteria, placeTypeKeys, placeTypes, type Criterion, type PlaceType } from "../placeMeta";
 
-export const CRITERIA = ["crowdedness", "outlets", "quietness", "wifi", "safety"] as const;
-export type Criterion = (typeof CRITERIA)[number];
+export type { Criterion, PlaceType };
+export const PLACE_TYPES = placeTypeKeys;
+export const CRITERIA = criteria.map((c) => c.key);
 export type Ratings = Record<Criterion, number>;
 
 /** "overall" = media celor 5 criterii (toate sunt pe scala 1–5, unde 5 e cel mai bine). */
 export type Metric = Criterion | "overall";
 
-export const TYPE_LABEL: Record<PlaceType, string> = { library: "Bibliotecă", cafe: "Cafenea", coworking: "Coworking" };
-export const TYPE_LABEL_PLURAL: Record<PlaceType, string> = { library: "Biblioteci", cafe: "Cafenele", coworking: "Coworking" };
-export const METRIC_LABEL: Record<Metric, string> = {
+export const TYPE_LABEL = Object.fromEntries(placeTypeKeys.map((t) => [t, placeTypes[t].label])) as Record<PlaceType, string>;
+export const TYPE_LABEL_PLURAL = Object.fromEntries(placeTypeKeys.map((t) => [t, placeTypes[t].plural])) as Record<
+  PlaceType,
+  string
+>;
+export const METRIC_LABEL = {
   overall: "General",
-  crowdedness: "Aglomerație",
-  outlets: "Prize",
-  quietness: "Liniște",
-  wifi: "Wi-Fi",
-  safety: "Siguranța zonei",
-};
+  ...Object.fromEntries(criteria.map((c) => [c.key, c.label])),
+} as Record<Metric, string>;
 export const METRIC_HINT: Record<Metric, string> = {
   overall: "media celor 5 criterii",
   crowdedness: "5 = de obicei liber",
@@ -49,27 +50,50 @@ export type DashboardStats = {
   placeCount: Record<PlaceType, number>;
   /** Utilizatori distincti care au scris recenzii: total si pe tip de loc. */
   reviewers: Record<PlaceType | "all", number>;
-  /** Recenzii pe saptamana (luni 00:00 UTC, ms) si pe tip de loc; saptamanile fara recenzii lipsesc. */
+  /** Recenzii pe saptamana (luni 00:00, ora Bucurestiului, ca ms UTC) si pe tip de loc; saptamanile fara recenzii lipsesc. */
   weekly: { weekStart: number; type: PlaceType; count: number }[];
-  generatedAt: number;
 };
 
 export type PlaceInput = { id: string; name: string; type: PlaceType };
 export type ReviewInput = { placeId: string; userId: string; ratings: Ratings; createdAt: number };
 
+const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
-/** Inceputul saptamanii (luni 00:00 UTC) pentru un timestamp in ms. */
-export function weekStart(t: number): number {
-  const day = Math.floor(t / DAY);
-  const dow = (new Date(day * DAY).getUTCDay() + 6) % 7; // 0 = luni
-  return (day - dow) * DAY;
+// Ultima duminica a unei luni (0 = ianuarie), la 00:00 UTC, in ms.
+function lastSunday(year: number, month: number): number {
+  const lastDay = Date.UTC(year, month + 1, 0);
+  return lastDay - new Date(lastDay).getUTCDay() * DAY;
 }
+
+/** Decalajul Bucurestiului fata de UTC la momentul `t` (ms): +2 h iarna, +3 h vara (ora de vara a UE:
+ *  de la ultima duminica din martie 01:00 UTC pana la ultima duminica din octombrie 01:00 UTC).
+ *  Regula e scrisa direct (fara Intl), ca sa dea acelasi rezultat pe server (Convex) si in browser. */
+export function bucharestOffset(t: number): number {
+  const year = new Date(t).getUTCFullYear();
+  const summer = t >= lastSunday(year, 2) + HOUR && t < lastSunday(year, 9) + HOUR;
+  return (summer ? 3 : 2) * HOUR;
+}
+
+/** Inceputul saptamanii (luni 00:00, ora Bucurestiului) pentru un timestamp in ms; rezultatul e tot in ms UTC. */
+export function weekStart(t: number): number {
+  const local = t + bucharestOffset(t); // "ceasul de perete" din Bucuresti, citit ca UTC
+  const day = Math.floor(local / DAY);
+  const dow = (new Date(day * DAY).getUTCDay() + 6) % 7; // 0 = luni
+  const mondayLocal = (day - dow) * DAY;
+  // schimbarea orei are loc duminica noaptea, deci decalajul de luni 00:00 e fara echivoc
+  return mondayLocal - bucharestOffset(mondayLocal - 3 * HOUR);
+}
+
+/** Inceputul saptamanii urmatoare (luni 00:00); saptamanile cu schimbarea orei au 167 sau 169 de ore. */
+export const nextWeek = (w: number) => weekStart(w + 7 * DAY + 12 * HOUR);
+/** Inceputul saptamanii anterioare. */
+export const prevWeek = (w: number) => weekStart(w - 1);
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 export const overallOf = (r: Ratings) => mean(CRITERIA.map((c) => r[c]));
 
-export function computeStats(places: PlaceInput[], reviews: ReviewInput[], now = Date.now()): DashboardStats {
+export function computeStats(places: PlaceInput[], reviews: ReviewInput[]): DashboardStats {
   const byId = new Map(places.map((p) => [p.id, p]));
   const sums = new Map<string, { n: number; s: Ratings }>();
   const reviewers = { all: new Set<string>(), library: new Set<string>(), cafe: new Set<string>(), coworking: new Set<string>() };
@@ -113,7 +137,6 @@ export function computeStats(places: PlaceInput[], reviews: ReviewInput[], now =
       coworking: reviewers.coworking.size,
     },
     weekly: [...weekly.values()].sort((a, b) => a.weekStart - b.weekStart),
-    generatedAt: now,
   };
 }
 

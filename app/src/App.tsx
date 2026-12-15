@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import Point from "@arcgis/core/geometry/Point";
 import * as geodeticDistanceOperator from "@arcgis/core/geometry/operators/geodeticDistanceOperator";
@@ -9,9 +9,11 @@ import Legend from "./Legend";
 import PlaceDetails from "./PlaceDetails";
 import Sidebar, { type LocateState } from "./Sidebar";
 import { Icon } from "./icons";
-import Dashboard from "./dashboard/Dashboard";
 import { noFilters, overallScore, type Filters, type LatLng, type Place } from "./placeMeta";
 import "./app.css";
+
+// pagina Statistici (cu Chart.js) se incarca separat, doar cand e deschisa
+const Dashboard = lazy(() => import("./dashboard/Dashboard"));
 
 type View = "map" | "dashboard";
 const viewFromHash = (): View => (window.location.hash === "#/statistici" ? "dashboard" : "map");
@@ -142,7 +144,9 @@ export default function App() {
       </header>
 
       {view === "dashboard" ? (
-        <Dashboard />
+        <Suspense fallback={<p className="muted" style={{ padding: 24 }}>Se încarcă statisticile...</p>}>
+          <Dashboard />
+        </Suspense>
       ) : (
         <main className="layout">
           <Sidebar

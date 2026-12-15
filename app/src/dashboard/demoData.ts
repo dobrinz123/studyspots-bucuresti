@@ -9,10 +9,30 @@ type TestData = {
   reviews: { placeOsmId: string; username: string; ratings: Ratings; createdAt: number }[];
 };
 
-export async function loadDemoStats(): Promise<DashboardStats> {
+// Calea se rezolva fata de baza aplicatiei (vite `base`), nu fata de radacina serverului.
+const placesUrl = `${import.meta.env.BASE_URL}data/study-places.geojson`;
+
+async function fetchJson<T>(url: string, what: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch {
+    throw new Error(`Nu am putut descărca ${what} (verifică conexiunea).`);
+  }
+  if (!res.ok) throw new Error(`Nu am putut descărca ${what} (HTTP ${res.status}).`);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new Error(`${what[0].toUpperCase()}${what.slice(1)} nu are un format valid.`);
+  }
+}
+
+/** `asOf` = data ultimei recenzii fictive: sfarsitul ferestrei din graficul pe saptamani (in varianta
+ *  demonstrativa fereastra ramane fixata pe intervalul datelor, nu se muta odata cu ziua de azi). */
+export async function loadDemoStats(): Promise<{ stats: DashboardStats; asOf: number }> {
   const [geo, test] = await Promise.all([
-    fetch("/data/study-places.geojson").then((r) => r.json() as Promise<{ features: Feature[] }>),
-    fetch(testDataUrl).then((r) => r.json() as Promise<TestData>),
+    fetchJson<{ features: Feature[] }>(placesUrl, "fișierul cu locurile (GeoJSON)"),
+    fetchJson<TestData>(testDataUrl, "fișierul cu recenziile demonstrative"),
   ]);
   const places: PlaceInput[] = geo.features.map((f) => ({
     id: f.properties.osmId,
@@ -25,5 +45,5 @@ export async function loadDemoStats(): Promise<DashboardStats> {
     ratings: r.ratings,
     createdAt: r.createdAt,
   }));
-  return computeStats(places, reviews, Date.parse(test.generator.until));
+  return { stats: computeStats(places, reviews), asOf: Date.parse(test.generator.until) };
 }

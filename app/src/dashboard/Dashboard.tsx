@@ -1,11 +1,12 @@
 // D5 – Dashboard cu statistici (element distinctiv). Datele vin din query-ul `stats:dashboard` (B10);
 // daca BD nu are inca recenzii, se pot afisa datele demonstrative (locurile D3 + recenziile fictive D6).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "convex/react";
 import type { ChartConfiguration } from "chart.js";
 import { api } from "../../convex/_generated/api";
 import { Chart, FONT, crosshair, endLabels, readTheme, tipLabels, tooltip, type Theme } from "./charts";
 import { loadDemoStats } from "./demoData";
+import { placeTypeKeys, placeTypes } from "../placeMeta";
 import {
   CRITERIA,
   METRIC_HINT,
@@ -15,6 +16,8 @@ import {
   TYPE_LABEL_PLURAL,
   groupAverage,
   metricOf,
+  nextWeek,
+  prevWeek,
   weekStart,
   type DashboardStats,
   type Metric,
@@ -25,27 +28,68 @@ import "./dashboard.css";
 
 const METRICS: Metric[] = ["overall", ...CRITERIA];
 const TOP_N = 10;
-const WEEK = 7 * 86_400_000;
 const MAX_WEEKS = 16;
+const NOW_REFRESH_MS = 5 * 60_000;
 
 type Source = "live" | "demo";
+
+// Culorile seriilor = culorile tipurilor de loc de pe harta (placeMeta.ts); graficele le citesc din variabilele CSS.
+const SERIES_COLORS = Object.fromEntries(placeTypeKeys.map((t) => [`--series-${t}`, placeTypes[t].color])) as CSSProperties;
+
+// "Acum" vine din browser, nu din server (query-urile Convex sunt cache-uite); se reimprospateaza din cand in cand,
+// ca fereastra graficului pe saptamani sa treaca singura la saptamana urmatoare.
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), NOW_REFRESH_MS);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
 
 export default function Dashboard() {
   const live = useQuery(api.stats.dashboard);
   const [source, setSource] = useState<Source>("live");
-  const [demo, setDemo] = useState<DashboardStats | null>(null);
+  const [demo, setDemo] = useState<{ stats: DashboardStats; asOf: number } | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const now = useNow();
 
   useEffect(() => {
     if (source !== "demo" || demo) return;
-    loadDemoStats().then(setDemo, (e: Error) => setDemoError(e.message));
-  }, [source, demo]);
+    let cancelled = false;
+    loadDemoStats().then(
+      (d) => {
+        if (cancelled) return;
+        setDemo(d);
+        setDemoError(null);
+      },
+      (e: Error) => {
+        if (!cancelled) setDemoError(e.message);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [source, demo, attempt]);
 
-  const stats: DashboardStats | null | undefined = source === "live" ? live : demo;
+  // o eroare veche nu mai ramane pe ecran: se sterge la fiecare incercare noua
+  function chooseSource(next: Source) {
+    if (next === "demo") setDemoError(null);
+    setSource(next);
+  }
+  function retryDemo() {
+    setDemoError(null);
+    setAttempt((a) => a + 1);
+  }
+
+  const stats: DashboardStats | null | undefined = source === "live" ? live : demo?.stats;
   const liveEmpty = live !== undefined && live.places.length === 0;
+  // sfarsitul ferestrei din graficul pe saptamani: ceasul browserului (live) sau ultima recenzie fictiva (demo)
+  const asOf = source === "live" ? now : (demo?.asOf ?? now);
 
   return (
-    <div className="dashboard viz-root">
+    <div className="dashboard viz-root" style={SERIES_COLORS}>
       <div className="dash-inner">
         <header className="dash-head">
           <div>
@@ -60,7 +104,7 @@ export default function Dashboard() {
               role="radio"
               aria-checked={source === "live"}
               className={source === "live" ? "on" : ""}
-              onClick={() => setSource("live")}
+              onClick={() => chooseSource("live")}
             >
               Date reale
             </button>
@@ -68,7 +112,7 @@ export default function Dashboard() {
               role="radio"
               aria-checked={source === "demo"}
               className={source === "demo" ? "on" : ""}
-              onClick={() => setSource("demo")}
+              onClick={() => chooseSource("demo")}
             >
               Date demonstrative
             </button>
@@ -82,11 +126,18 @@ export default function Dashboard() {
           </p>
         )}
 
+        {source === "live" && live?.truncated && (
+          <p className="dash-warn" role="alert">
+            Atenție: baza de date are mai multe locuri sau recenzii decât se pot citi într-o singură cerere, deci
+            statisticile de mai jos sunt parțiale.
+          </p>
+        )}
+
         {source === "live" && liveEmpty ? (
           <div className="dash-empty">
             <h2>Încă nu există recenzii</h2>
             <p>Statisticile apar după primele recenzii. Până atunci poți vedea dashboard-ul pe datele demonstrative.</p>
-            <button className="btn btn-primary" onClick={() => setSource("demo")}>
+            <button className="btn btn-primary" onClick={() => chooseSource("demo")}>
               Arată datele demonstrative
             </button>
           </div>
@@ -94,20 +145,23 @@ export default function Dashboard() {
           <div className="dash-empty">
             <h2>Datele demonstrative nu s-au putut încărca</h2>
             <p className="error">{demoError}</p>
+            <button className="btn btn-primary" onClick={retryDemo}>
+              Încearcă din nou
+            </button>
           </div>
         ) : !stats ? (
           <p className="dash-loading">
             <span className="spinner" /> Se încarcă statisticile...
           </p>
         ) : (
-          <DashboardBody stats={stats} />
+          <DashboardBody stats={stats} asOf={asOf} ongoing={source === "live"} />
         )}
       </div>
     </div>
   );
 }
 
-function DashboardBody({ stats }: { stats: DashboardStats }) {
+function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: number; ongoing: boolean }) {
   const [type, setType] = useState<PlaceType | "all">("all");
   const [metric, setMetric] = useState<Metric>("overall");
   const [minReviews, setMinReviews] = useState(3);
@@ -128,7 +182,8 @@ function DashboardBody({ stats }: { stats: DashboardStats }) {
 
   return (
     <>
-      {/* Filtrele: un singur rand, deasupra graficelor; se aplica pe toata pagina */}
+      {/* Filtrele: un singur rand, deasupra graficelor. Tipul si criteriul se aplica peste tot; "Minim recenzii"
+          doar clasamentului Top 10 (mediile pe grupuri si graficele pe saptamani folosesc toate recenziile). */}
       <div className="dash-filters">
         <div className="chips" role="radiogroup" aria-label="Tipul locului">
           {(["all", ...PLACE_TYPES] as const).map((t) => (
@@ -155,7 +210,7 @@ function DashboardBody({ stats }: { stats: DashboardStats }) {
           </select>
         </label>
         <label className="dash-select">
-          Minim recenzii
+          Minim recenzii (Top {TOP_N})
           <select value={minReviews} onChange={(e) => setMinReviews(Number(e.target.value))}>
             {[1, 3, 5, 8].map((n) => (
               <option key={n} value={n}>
@@ -223,18 +278,25 @@ function DashboardBody({ stats }: { stats: DashboardStats }) {
         </section>
 
         <section className="panel">
-          <PanelHead title="Media pe criteriu, pe tip de loc" sub="media tuturor recenziilor pentru fiecare tip" />
-          <TypeLegend types={[...PLACE_TYPES]} />
-          <TypeAveragesChart stats={stats} />
+          <PanelHead
+            title="Media pe criteriu, pe tip de loc"
+            sub={`${metric === "overall" ? "toate criteriile" : METRIC_LABEL[metric]} · ${
+              type === "all" ? "media tuturor recenziilor, pe tip" : TYPE_LABEL_PLURAL[type]
+            }`}
+          />
+          <TypeLegend types={type === "all" ? [...PLACE_TYPES] : [type]} />
+          <TypeAveragesChart stats={stats} type={type} metric={metric} />
         </section>
 
         <section className="panel">
           <PanelHead
             title="Recenzii pe săptămână"
-            sub={`${type === "all" ? "pe tip de loc" : TYPE_LABEL_PLURAL[type]} · ultima săptămână e în curs`}
+            sub={`${type === "all" ? "pe tip de loc" : TYPE_LABEL_PLURAL[type]} · săptămâni de luni, ora Bucureștiului · ${
+              ongoing ? "ultima săptămână e în curs" : `date până la ${formatDay(asOf)}`
+            }`}
           />
           <TypeLegend types={type === "all" ? [...PLACE_TYPES] : [type]} />
-          <WeeklyChart stats={stats} type={type} />
+          <WeeklyChart stats={stats} type={type} asOfWeek={weekStart(asOf)} ongoing={ongoing} />
         </section>
 
         <section className="panel panel-wide">
@@ -243,8 +305,10 @@ function DashboardBody({ stats }: { stats: DashboardStats }) {
       </div>
 
       <p className="muted dash-foot">
-        Actualizat: {new Date(stats.generatedAt).toLocaleString("ro-RO")}. Scorul general = media celor 5 criterii;
-        mediile pe grupuri sunt ponderate cu numărul de recenzii.
+        {ongoing
+          ? "Datele reale se actualizează automat."
+          : `Date demonstrative, până la ${formatDay(asOf)} (fereastra rămâne fixă pe intervalul datelor).`}{" "}
+        Scorul general = media celor 5 criterii; mediile pe grupuri sunt ponderate cu numărul de recenzii.
       </p>
     </>
   );
@@ -312,6 +376,9 @@ function ChartCanvas({
     </div>
   );
 }
+
+const dayFormat = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Bucharest" });
+const formatDay = (t: number) => dayFormat.format(t);
 
 const short = (s: string, n = 30) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
@@ -398,21 +465,24 @@ function TopChart({ places, metric }: { places: PlaceStats[]; metric: Metric }) 
   );
 }
 
-function TypeAveragesChart({ stats }: { stats: DashboardStats }) {
+function TypeAveragesChart({ stats, type, metric }: { stats: DashboardStats; type: PlaceType | "all"; metric: Metric }) {
+  // aceleasi filtre ca pe restul paginii: un singur tip (daca e ales) si un singur criteriu (daca e ales; "General" le arata pe toate)
   const build = useMemo(() => {
-    const groups = PLACE_TYPES.map((type) => ({
-      type,
-      avg: groupAverage(stats.places.filter((p) => p.type === type)),
+    const types: PlaceType[] = type === "all" ? [...PLACE_TYPES] : [type];
+    const metrics = metric === "overall" ? METRICS : [metric];
+    const groups = types.map((pt) => ({
+      type: pt,
+      avg: groupAverage(stats.places.filter((p) => p.type === pt)),
     }));
     return (t: Theme): ChartConfiguration<"bar"> => ({
       type: "bar",
       data: {
-        labels: METRICS.map((m) => METRIC_LABEL[m]),
-        datasets: groups.map(({ type, avg }) => ({
-          label: TYPE_LABEL_PLURAL[type],
-          data: METRICS.map((m) => (avg ? (m === "overall" ? avg.overall : avg.avg[m]) : 0)),
-          backgroundColor: t.series[type],
-          hoverBackgroundColor: t.series[type],
+        labels: metrics.map((m) => METRIC_LABEL[m]),
+        datasets: groups.map(({ type: pt, avg }) => ({
+          label: TYPE_LABEL_PLURAL[pt],
+          data: metrics.map((m) => (avg ? (m === "overall" ? avg.overall : avg.avg[m]) : 0)),
+          backgroundColor: t.series[pt],
+          hoverBackgroundColor: t.series[pt],
           borderRadius: 4,
           borderSkipped: "start",
           maxBarThickness: 12,
@@ -435,29 +505,45 @@ function TypeAveragesChart({ stats }: { stats: DashboardStats }) {
           },
         },
       },
-      plugins: [tipLabels([0, 1, 2], (v) => (v ? v.toFixed(1) : ""), t.textSecondary)],
+      plugins: [tipLabels(groups.map((_, i) => i), (v) => (v ? v.toFixed(1) : ""), t.textSecondary)],
     });
-  }, [stats]);
+  }, [stats, type, metric]);
+  const rows = metric === "overall" ? METRICS.length : 1;
+  const series = type === "all" ? PLACE_TYPES.length : 1;
   return (
     <ChartCanvas
       build={build as (t: Theme) => ChartConfiguration}
-      height={380}
+      height={Math.max(150, rows * (series * 14 + 18) + 44)}
       label="Media pe criteriu pentru fiecare tip de loc"
     />
   );
 }
 
-function WeeklyChart({ stats, type }: { stats: DashboardStats; type: PlaceType | "all" }) {
+function WeeklyChart({
+  stats,
+  type,
+  asOfWeek,
+  ongoing,
+}: {
+  stats: DashboardStats;
+  type: PlaceType | "all";
+  asOfWeek: number;
+  ongoing: boolean;
+}) {
   const build = useMemo(() => {
     const types: PlaceType[] = type === "all" ? [...PLACE_TYPES] : [type];
     // saptamanile fara recenzii lipsesc din date: le completez cu 0, ca linia sa nu sara peste ele
-    const last = Math.max(weekStart(stats.generatedAt), ...stats.weekly.map((w) => w.weekStart));
-    const first = Math.max(Math.min(last, ...stats.weekly.map((w) => w.weekStart)), last - (MAX_WEEKS - 1) * WEEK);
+    // fereastra se termina in saptamana lui "acum" (sau a ultimei recenzii, daca e mai noua); saptamanile se
+    // numara cu nextWeek/prevWeek, nu cu 7 x 24 h, fiindca la schimbarea orei o saptamana are 167 sau 169 de ore
+    const last = Math.max(asOfWeek, ...stats.weekly.map((w) => w.weekStart));
+    let limit = last; // cea mai veche saptamana afisata: cel mult MAX_WEEKS in total
+    for (let k = 1; k < MAX_WEEKS; k++) limit = prevWeek(limit);
+    const first = Math.max(Math.min(last, ...stats.weekly.map((w) => w.weekStart)), limit);
     const weeks: number[] = [];
-    for (let w = first; w <= last; w += WEEK) weeks.push(w);
+    for (let w = first; w <= last; w = nextWeek(w)) weeks.push(w);
     const count = (type: PlaceType, w: number) =>
       stats.weekly.find((x) => x.type === type && x.weekStart === w)?.count ?? 0;
-    const fmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", timeZone: "UTC" });
+    const fmt = new Intl.DateTimeFormat("ro-RO", { day: "numeric", month: "short", timeZone: "Europe/Bucharest" });
 
     return (t: Theme): ChartConfiguration<"line"> => ({
       type: "line",
@@ -500,7 +586,7 @@ function WeeklyChart({ stats, type }: { stats: DashboardStats; type: PlaceType |
             ...tooltip<"line">(t),
             callbacks: {
               title: (items) =>
-                `Săptămâna din ${items[0].label}${items[0].dataIndex === weeks.length - 1 ? " (în curs)" : ""}`,
+                `Săptămâna din ${items[0].label}${ongoing && items[0].dataIndex === weeks.length - 1 ? " (în curs)" : ""}`,
               label: (item) => ` ${item.raw as number}  ${item.dataset.label}`,
             },
           },
@@ -508,7 +594,7 @@ function WeeklyChart({ stats, type }: { stats: DashboardStats; type: PlaceType |
       },
       plugins: [crosshair(t.axis), endLabels(t.textSecondary)],
     });
-  }, [stats, type]);
+  }, [stats, type, asOfWeek, ongoing]);
   return (
     <ChartCanvas
       build={build as (t: Theme) => ChartConfiguration}

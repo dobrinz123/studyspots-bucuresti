@@ -4,6 +4,7 @@ import Map from "@arcgis/core/Map";
 import esriConfig from "@arcgis/core/config";
 import ArcView from "@arcgis/core/views/MapView";
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
+import FeatureLayer from "@arcgis/core/layers/FeatureLayer";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Multipoint from "@arcgis/core/geometry/Multipoint";
@@ -51,6 +52,21 @@ function pinSymbol(type: PlaceType, selected: boolean) {
   });
 }
 
+// Locurile vin din OpenStreetMap (licenta ODbL cere atribuire). Basemap-ul "osm" isi afiseaza deja atribuirea;
+// cu basemap-ul Esri (cand exista cheie) trebuie adaugata. GraphicsLayer nu are `copyright`, asa ca atribuirea
+// sta pe un FeatureLayer gol (fara date, ascuns din liste), pe care widgetul de atribuire al hartii il afiseaza.
+const osmAttributionLayer = () =>
+  new FeatureLayer({
+    source: [],
+    objectIdField: "OBJECTID",
+    fields: [{ name: "OBJECTID", type: "oid" }],
+    geometryType: "point",
+    copyright: "© OpenStreetMap contributors",
+    listMode: "hide",
+    legendEnabled: false,
+    popupEnabled: false,
+  });
+
 const toPoint = (p: LatLng) => new Point({ longitude: p.lng, latitude: p.lat });
 
 export default function MapView(props: Props) {
@@ -72,7 +88,7 @@ export default function MapView(props: Props) {
     const overlayLayer = new GraphicsLayer({ title: "Pozitia mea" });
     const view = new ArcView({
       container: div.current!,
-      map: new Map({ basemap: BASEMAP, layers: [overlayLayer, placesLayer] }),
+      map: new Map({ basemap: BASEMAP, layers: apiKey ? [osmAttributionLayer(), overlayLayer, placesLayer] : [overlayLayer, placesLayer] }),
       center: [26.1025, 44.4368], // Bucuresti
       zoom: 13,
       popupEnabled: false, // detaliile apar in cardul de detalii
