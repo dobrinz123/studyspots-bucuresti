@@ -18,6 +18,7 @@ import {
   metricOf,
   nextWeek,
   prevWeek,
+  reviewsLabel,
   weekStart,
   type DashboardStats,
   type Metric,
@@ -240,7 +241,7 @@ function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: 
         <section className="panel panel-wide">
           <PanelHead
             title={`Top ${TOP_N} locuri: ${METRIC_LABEL[metric]}`}
-            sub={`${METRIC_HINT[metric]} · doar locurile cu cel puțin ${minReviews} ${minReviews === 1 ? "recenzie" : "recenzii"}`}
+            sub={`${METRIC_HINT[metric]} · doar locurile cu cel puțin ${reviewsLabel(minReviews)}`}
           />
           {top.length === 0 ? (
             <p className="muted panel-empty">Niciun loc nu are destule recenzii. Scade „Minim recenzii”.</p>
@@ -446,7 +447,7 @@ function TopChart({ places, metric }: { places: PlaceStats[]; metric: Metric }) 
                 title: (items) => places[items[0].dataIndex].name,
                 label: (item) => {
                   const p = places[item.dataIndex];
-                  return ` ${(item.raw as number).toFixed(2)} · ${TYPE_LABEL[p.type]} · ${p.reviewCount} recenzii`;
+                  return ` ${(item.raw as number).toFixed(2)} · ${TYPE_LABEL[p.type]} · ${reviewsLabel(p.reviewCount)}`;
                 },
               },
             },
@@ -565,7 +566,6 @@ function WeeklyChart({
       options: {
         maintainAspectRatio: false,
         animation: { duration: 250 },
-        layout: { padding: { right: 84 } },
         interaction: { mode: "index", intersect: false },
         scales: {
           x: {
@@ -667,7 +667,7 @@ function ComparePanel({ places, all }: { places: PlaceStats[]; all: PlaceStats[]
         <div>
           <h2>Compară un loc cu media tipului său</h2>
           <p className="muted">
-            {place ? `${TYPE_LABEL[place.type]} · ${place.reviewCount} recenzii` : "Niciun loc cu recenzii."}
+            {place ? `${TYPE_LABEL[place.type]} · ${reviewsLabel(place.reviewCount)}` : "Niciun loc cu recenzii."}
           </p>
         </div>
         {place && (

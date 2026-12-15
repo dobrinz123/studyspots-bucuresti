@@ -118,28 +118,61 @@ export function crosshair(color: string): Plugin<"line"> {
   };
 }
 
+const END_LABEL_GAP = 15; // distanta minima pe verticala intre doua etichete de capat (font de 12 px)
+const END_LABEL_OFFSET = 8; // spatiul dintre capatul liniei si text
+
+function endLabelText(chart: Chart<"line">, i: number): string | null {
+  const ds = chart.data.datasets[i];
+  const value = ds.data[ds.data.length - 1];
+  if (!chart.isDatasetVisible(i) || typeof value !== "number") return null;
+  return `${ds.label ?? ""} ${value}`;
+}
+
 /** Eticheta directa la capatul fiecarei linii: numele seriei si ultima valoare.
- *  Etichetele prea apropiate pe verticala sunt impinse in jos, ca sa nu se suprapuna. */
+ *  Spatiul din dreapta se calculeaza din latimea textului masurat (nu o valoare fixa), iar etichetele prea
+ *  apropiate (de ex. toate la 0) sunt desfacute pe verticala si tinute in interiorul graficului: se imping
+ *  in jos, iar ce depaseste marginea de jos se muta in sus. */
 export function endLabels(color: string): Plugin<"line"> {
   return {
     id: "endLabels",
+    beforeLayout(chart) {
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.font = `12px ${FONT}`;
+      let widest = 0;
+      chart.data.datasets.forEach((_, i) => {
+        const text = endLabelText(chart, i);
+        if (text) widest = Math.max(widest, ctx.measureText(text).width);
+      });
+      ctx.restore();
+      const layout = (chart.options.layout ??= {});
+      const padding = typeof layout.padding === "object" && layout.padding ? layout.padding : {};
+      layout.padding = { ...padding, right: Math.ceil(widest) + END_LABEL_OFFSET + 4 };
+    },
     afterDatasetsDraw(chart) {
       const ctx = chart.ctx;
+      const { top, bottom } = chart.chartArea;
       const items: { y: number; x: number; text: string }[] = [];
-      chart.data.datasets.forEach((ds, i) => {
+      chart.data.datasets.forEach((_, i) => {
+        const text = endLabelText(chart, i);
         const meta = chart.getDatasetMeta(i);
         const last = meta.data[meta.data.length - 1];
-        const value = ds.data[meta.data.length - 1];
-        if (meta.hidden || !last || typeof value !== "number") return;
-        items.push({ x: last.x, y: last.y, text: `${ds.label ?? ""} ${value}` });
+        if (text && last) items.push({ x: last.x, y: last.y, text });
       });
       items.sort((a, b) => a.y - b.y);
-      for (let k = 1; k < items.length; k++) items[k].y = Math.max(items[k].y, items[k - 1].y + 15);
+      const minY = top + 6;
+      const maxY = bottom - 3;
+      for (let k = 0; k < items.length; k++) {
+        items[k].y = Math.max(items[k].y, minY, k > 0 ? items[k - 1].y + END_LABEL_GAP : minY);
+      }
+      for (let k = items.length - 1; k >= 0; k--) {
+        items[k].y = Math.min(items[k].y, k < items.length - 1 ? items[k + 1].y - END_LABEL_GAP : maxY);
+      }
       ctx.save();
       ctx.font = `12px ${FONT}`;
       ctx.fillStyle = color;
       ctx.textBaseline = "middle";
-      for (const it of items) ctx.fillText(it.text, it.x + 8, it.y);
+      for (const it of items) ctx.fillText(it.text, it.x + END_LABEL_OFFSET, it.y);
       ctx.restore();
     },
   };

@@ -29,7 +29,7 @@ Lista de task-uri a fost scrisă inițial pentru Angular și Flask + Postgres/Su
 
 Datele sunt cele stabilite pentru prezentările de progres; pentru L8 și L13 nu este stabilită o dată în documentație.
 
-**Lista de task-uri** (starea la 9 decembrie 2026)
+**Lista de task-uri** (starea la 16 decembrie 2026)
 
 | Task | Descriere | Responsabil | Laborator | Stare |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Datele sunt cele stabilite pentru prezentările de progres; pentru L8 și L13 nu
 | B7 | API favorite: `favorites:toggle` (adaugă / șterge), `favorites:mine` (listă) | Dobrin David Marius | L11 | făcut |
 | B8 | API filtrare: `places:filter` după tipul locului și nota minimă pe fiecare criteriu | Dobrin David Marius | L11 | făcut |
 | B9 | API cel mai apropiat loc: `places:nearest(lat, lng)`, distanța Haversine, lista sortată | Dobrin David Marius | L12 | făcut (fără filtrele de note, vezi BUG-04) |
-| B10 | API statistici pentru dashboard: `stats:dashboard` (nr. recenzii, medii, top locuri) | Dobrin David Marius | L12 | făcut; extins de Florian cu formatul cerut de D5 |
+| B10 | API statistici pentru dashboard: `stats:dashboard` (medii pe criterii pe loc, locuri pe tip, studenți distincți, recenzii pe săptămână) | Dobrin David Marius | L12 | făcut; extins și apoi simplificat de Florian la formatul cerut de D5 |
 | B11 | Încărcarea datelor inițiale din GeoJSON în BD: `importData:places`, fără duplicate (după `osmId`) | Dobrin David Marius | L12 | făcut (scris de Florian, împreună cu D3) |
 | B12 | Testarea endpoint-urilor cu Postman (`/api/query`, `/api/mutation`), inclusiv cazurile de eroare | Dobrin David Marius | L12 | de făcut |
 | B13 | **(nou)** API check-in: `checkins:checkIn`, `checkOut`, `mine`, `clearHistory`, `stats`; distanța față de loc ≤ 150 m, un check-in activ per utilizator, expirare după 2 ore (funcție programată), contorul `places.checkInsNow`, `verifiedVisit` pe recenzii | Dobrin David Marius | L12 | planificat |
@@ -61,13 +61,13 @@ Datele sunt cele stabilite pentru prezentările de progres; pentru L8 și L13 nu
 | F12 | **(nou)** Check-in în interfață: butoanele Check-in / Check-out, aglomerarea „acum”, „N studenți aici acum” în detalii și pe marker, eticheta „Vizită confirmată” | Rusu Andrei Alexandru | L12 | planificat |
 | F13 | **(nou)** Proprietar loc în interfață: „Revendică locul”, vederea „Locurile mele” (editare, anunț, răspuns la recenzii, statistici), lista de revendicări pentru admin | Rusu Andrei Alexandru | L12–L13 | planificat |
 | D1 | Documentația M0: temă, obiective, studiu de piață, use case, diagrama de activități, arhitectură (PlantUML), Gantt, riscuri | Susai Florian | L8 | făcut |
-| D2 | Board Trello + README în repository | Susai Florian | L8 | făcut; cardurile se actualizează după această listă |
+| D2 | Board Trello + README în repository | Susai Florian | L8 | făcut; README cu linkuri Trello și GitHub; cardurile B13, B14, F12, F13, D9, D10 se adaugă pe board |
 | D3 | Date GIS: biblioteci, cafenele și coworking din București din OpenStreetMap → GeoJSON (156 de locuri: 143 din selecția automată OSM și 13 din lista echipei, cu coordonate OSM) | Susai Florian | L10 | făcut |
-| D4 | Mockup UI (împreună cu Andrei) | Susai Florian | L8 | făcut |
-| D5 | Dashboard cu grafice Chart.js din API-ul B10 – element distinctiv | Susai Florian | L11 | făcut |
-| D6 | Date de test: 46 de utilizatori și 670 de recenzii fictive, generate determinist | Susai Florian | L12 | făcut |
-| D7 | Testare end-to-end + lista de bug-uri | Susai Florian | L12–L13 | în lucru (pagina Testare) |
-| D8 | Prezentări L10–L14 + documentația finală cu ghid de utilizare | Susai Florian | L10–L14 | în lucru (pagina Ghid de utilizare) |
+| D4 | Mockup UI (împreună cu Andrei): Hartă, Statistici, Admin (diagramele 03, 10, 11) | Susai Florian | L8 | făcut |
+| D5 | Dashboard cu grafice Chart.js din API-ul B10 – element distinctiv | Susai Florian | L11 | făcut; testat în runda R1 |
+| D6 | Date de test: 46 de utilizatori și 670 de recenzii fictive, generate determinist | Susai Florian | L12 | făcut; validate la import |
+| D7 | Testare end-to-end + lista de bug-uri | Susai Florian | L12–L13 | runda R1 făcută (16.12.2026: 78 de cazuri, 43 OK, 7 FAIL, 8 BLOCAT, 20 PLANIFICAT); urmează R2 după F5, F9, F10 |
+| D8 | Prezentări L10–L14 + documentația finală cu ghid de utilizare | Susai Florian | L10–L14 | în lucru: ghidul are capturi reale pentru funcțiile existente; prezentările se fac pentru fiecare laborator |
 | D9 | **(nou)** Scraper pentru locații din surse deschise (OpenStreetMap + Overture Maps): deduplicare, același format GeoJSON, extinderea importului | Susai Florian | L11 | planificat |
 | D10 | **(nou)** Dashboard: ocuparea pe ore din check-in-uri, statisticile locului pentru proprietar, check-in-uri fictive în datele de test | Susai Florian | L12 | planificat |
 
@@ -167,7 +167,7 @@ Culori: albastru = Dobrin, verde = Andrei, portocaliu = Florian, gri = toată ec
 4. Modificarea intră prin pull request, iar un alt membru citește secțiunea înainte de merge. Fiecare modifică doar secțiunile lui, ca să nu apară conflicte în aceleași fișiere.
 5. Se editează pagina din `docs/Documentație proiect/` și sursa diagramei din `docs/diagrams/`; apoi se actualizează pagina corespunzătoare din `docs/docmost/` (aceeași pagină, cu diagramele ca blocuri PlantUML) și se randează din nou imaginile PNG.
 
-**Starea documentației** (9 decembrie 2026)
+**Starea documentației** (16 decembrie 2026)
 
 | Pagină → secțiune | Responsabil | Task-uri | Stare |
 | --- | --- | --- | --- |
@@ -183,7 +183,7 @@ Culori: albastru = Dobrin, verde = Andrei, portocaliu = Florian, gri = toată ec
 | Documentație funcțională și tehnică → Modelarea procesului | Susai Florian | D1 | detaliată |
 | Documentație funcțională și tehnică → Tehnologii | Rusu Andrei Alexandru (frontend), Dobrin David Marius (backend) | F1, B2 | inițială |
 | Organizare proiect | Susai Florian | D1, D2 | detaliată |
-| Testare | Susai Florian (testele API: Dobrin, B12) | D7, B12 | în lucru |
+| Testare | Susai Florian (testele API: Dobrin, B12) | D7, B12 | detaliată (runda R1); se completează la fiecare rundă |
 | Ghid de utilizare | Susai Florian | D8 | în lucru |
 
 # ⚠️ Identificarea riscurilor

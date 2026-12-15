@@ -21,6 +21,15 @@ export const TYPE_LABEL_PLURAL = Object.fromEntries(placeTypeKeys.map((t) => [t,
   PlaceType,
   string
 >;
+/** Numar + substantiv, cu acordul din romana: 0 si 2–19 -> pluralul simplu ("5 recenzii"), 1 -> singularul
+ *  ("1 recenzie"), 20 si peste (sau sute rotunde) -> cu "de" ("20 de recenzii", "100 de recenzii", "121 de recenzii"). */
+export function countLabel(n: number, one: string, many: string): string {
+  if (n === 1) return `1 ${one}`;
+  const r = n % 100;
+  return n !== 0 && (r === 0 || r >= 20) ? `${n} de ${many}` : `${n} ${many}`;
+}
+export const reviewsLabel = (n: number) => countLabel(n, "recenzie", "recenzii");
+
 export const METRIC_LABEL = {
   overall: "General",
   ...Object.fromEntries(criteria.map((c) => [c.key, c.label])),
