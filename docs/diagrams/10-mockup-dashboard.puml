@@ -1,6 +1,6 @@
 @startsalt
 ' D4 - Mockup: pagina Statistici (D5). Implementata in app/src/dashboard/Dashboard.tsx.
-' Cifrele sunt cele ale datelor demonstrative (D6): 143 de locuri, 138 cu recenzii, 670 de recenzii, 45 de recenzori, media generala 3,32; (B) = biblioteca, (C) = cafenea, (W) = coworking.
+' Cifrele sunt cele ale datelor demonstrative (D6): 156 de locuri, 138 cu recenzii, 670 de recenzii, 45 de recenzori, media generala 3,32; (B) = biblioteca, (C) = cafenea, (W) = coworking.
 title Mockup - Dashboard (pagina Statistici)
 {+
   { <b>StudySpot</b> București | [Hartă] | <b>[Statistici]</b> | . | . | [Intră în cont] }
@@ -9,7 +9,7 @@ title Mockup - Dashboard (pagina Statistici)
   Cum arată locurile de învățat din București, după recenziile studenților. Note pe scala 1–5, unde 5 e cel mai bine.
   {+ { (X) Toate | () Biblioteci | () Cafenele | () Coworking } | Criteriu ^General^ | Minim recenzii ^3^ }
   {
-    {+ Locuri pe hartă | <b>143 | 138 cu recenzii } | {+ Recenzii | <b>670 | toate tipurile } | {+ Studenți care au scris recenzii | <b>45 } | {+ Media: General | <b>3.32 | media celor 5 criterii }
+    {+ Locuri pe hartă | <b>156 | 138 cu recenzii } | {+ Recenzii | <b>670 | toate tipurile } | {+ Studenți care au scris recenzii | <b>45 } | {+ Media: General | <b>3.32 | media celor 5 criterii }
   }
   {+
     <b>Top 10 locuri: General

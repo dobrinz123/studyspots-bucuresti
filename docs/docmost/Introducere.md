@@ -108,7 +108,7 @@ Am analizat aplicațiile și abordările pe care un student le folosește astăz
 
 | Sursă | Ce oferă | Licență / termeni | Decizie |
 | --- | --- | --- | --- |
-| OpenStreetMap (Overpass API) | biblioteci, cafenele, coworking, cu program, Wi-Fi (`internet_access`), acces scaun rulant | ODbL 1.0: se pot stoca și redistribui, cu atribuire | **sursa principală** (folosită deja, 143 de locuri) |
+| OpenStreetMap (Overpass API) | biblioteci, cafenele, coworking, cu program, Wi-Fi (`internet_access`), acces scaun rulant | ODbL 1.0: se pot stoca și redistribui, cu atribuire | **sursa principală** (folosită deja: 143 de locuri din selecția automată, plus 13 din lista echipei, cu coordonate tot din OSM / Nominatim) |
 | Overture Maps Places | puncte de interes din mai multe surse (Meta, Microsoft, Foursquare), cu categorii, adresă, site, scor de încredere | CDLA Permissive 2.0 / Apache 2.0 (după sursă): se pot stoca și redistribui | **a doua sursă**, pentru locurile care lipsesc din OSM |
 | Foursquare OS Places | peste 100 de milioane de puncte de interes | Apache 2.0, acces pe bază de cont (Hugging Face) | alternativă la Overture (o parte din date sunt deja în Overture) |
 | Google Places API | date foarte bogate și actuale | nu se pot stoca (cu excepția `place_id`), nu se pot afișa pe o hartă non-Google; scraping interzis | **nu se folosește** |

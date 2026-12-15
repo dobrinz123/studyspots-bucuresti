@@ -62,7 +62,7 @@ Datele sunt cele stabilite pentru prezentările de progres; pentru L8 și L13 nu
 | F13 | **(nou)** Proprietar loc în interfață: „Revendică locul”, vederea „Locurile mele” (editare, anunț, răspuns la recenzii, statistici), lista de revendicări pentru admin | Rusu Andrei Alexandru | L12–L13 | planificat |
 | D1 | Documentația M0: temă, obiective, studiu de piață, use case, diagrama de activități, arhitectură (PlantUML), Gantt, riscuri | Susai Florian | L8 | făcut |
 | D2 | Board Trello + README în repository | Susai Florian | L8 | făcut; cardurile se actualizează după această listă |
-| D3 | Date GIS: biblioteci, cafenele și coworking din București din OpenStreetMap → GeoJSON (143 de locuri) | Susai Florian | L10 | făcut |
+| D3 | Date GIS: biblioteci, cafenele și coworking din București din OpenStreetMap → GeoJSON (156 de locuri: 143 din selecția automată OSM și 13 din lista echipei, cu coordonate OSM) | Susai Florian | L10 | făcut |
 | D4 | Mockup UI (împreună cu Andrei) | Susai Florian | L8 | făcut |
 | D5 | Dashboard cu grafice Chart.js din API-ul B10 – element distinctiv | Susai Florian | L11 | făcut |
 | D6 | Date de test: 46 de utilizatori și 670 de recenzii fictive, generate determinist | Susai Florian | L12 | făcut |

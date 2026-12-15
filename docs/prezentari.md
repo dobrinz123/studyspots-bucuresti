@@ -9,7 +9,7 @@ Document intern (nu se copiază în Docmost). Fiecare prezentare durează ~5 min
 | 1 | Titlu | StudySpots București – progres L10. Echipa și rolurile |
 | 2 | Ce am promis în L8 | BD + backend pornit, frontend cu harta, date GIS (B1, B2, F1, F2, D3) |
 | 3 | Arhitectura, acum în cod | diagrama de arhitectură; Vite + React + ArcGIS → Convex (funcții + BD) prin WebSocket |
-| 4 | Datele GIS (D3) | 143 de locuri din OpenStreetMap (32 biblioteci, 102 cafenele, 9 coworking), cum le-am curățat (fără librării, fără duplicate, cafenele potrivite pentru studiu), format GeoJSON, licența ODbL |
+| 4 | Datele GIS (D3) | 156 de locuri (32 biblioteci, 115 cafenele, 9 coworking): 143 din selecția automată OpenStreetMap și 13 din lista echipei (coordonate doar din OSM / Nominatim); cum le-am curățat (fără librării, fără duplicate, cafenele potrivite pentru studiu), format GeoJSON, licența ODbL |
 | 5 | Demo | harta cu locurile importate (`importData:places`), simbol pe tip, legenda, panoul de detalii, filtrele, cel mai apropiat loc, autentificarea cu parolă |
 | 6 | Funcționalități noi | check-in (ocuparea „acum”), proprietar loc (revendicare aprobată de admin), scraper multi-sursă (OSM + Overture Maps, de ce nu Google Maps); task-urile B13, B14, F12, F13, D9, D10 |
 | 7 | Ce urmează (L11) | recenzii, favorite, roluri în interfață, dashboard pe date reale, scraper |
@@ -23,7 +23,7 @@ Document intern (nu se copiază în Docmost). Fiecare prezentare durează ~5 min
 | 2 | Ce am promis în L10 | B3–B8, F3–F6, F8, D5, D9 – bifat / nebifat |
 | 3 | Conturi și roluri | Convex Auth cu username + parolă (hash gestionat de bibliotecă, limitarea încercărilor), `requireAdmin` pe server |
 | 4 | Filtre + cel mai apropiat loc | demo S1: locația mea, liniște ≥ 4, prize ≥ 4, cea mai apropiată cafenea |
-| 5 | Dashboard (D5) – elementul distinctiv | cele 4 grafice, filtrele comune, comparația unui loc cu media tipului; datele demonstrative vs. reale |
+| 5 | Dashboard (D5) – elementul distinctiv | cele 4 grafice, filtrele, comparația unui loc cu media tipului; datele demonstrative vs. reale |
 | 6 | Scraper (D9) | câte locuri noi a adus Overture Maps, câte duplicate a unit, același format GeoJSON |
 | 7 | Ce urmează (L12) | mod admin, favorite, check-in, proprietar loc, integrare, testare |
 | 8 | Riscuri | actualizarea matricei de riscuri |

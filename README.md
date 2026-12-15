@@ -21,9 +21,10 @@ app/                        # aplicația: Vite + React + TypeScript + Convex + A
   convex/                   # backend Convex: schema.ts, auth.ts, users.ts, admin.ts, places.ts, reviews.ts, favorites.ts, stats.ts, importData.ts
   src/                      # frontend: hartă, filtre, detalii loc, autentificare
   src/dashboard/            # pagina Statistici (Chart.js)
-  public/data/study-places.geojson   # locurile (143, din OpenStreetMap)
+  public/data/study-places.geojson   # locurile (156: 143 din OpenStreetMap + 13 din lista echipei)
+  data/manual-places.json   # lista echipei: 13 locuri adăugate peste cele din OSM (coordonate din OSM/Nominatim)
   data/test-data.json       # utilizatori și recenzii FICTIVE pentru testare
-  scripts/                  # osm-to-geojson.mjs (date GIS), generate-test-data.mjs (date de test)
+  scripts/                  # osm-to-geojson.mjs, add-manual-places.mjs (date GIS), generate-test-data.mjs (date de test)
 ```
 
 Documentația: [Documentație proiect](docs/Documentație%20proiect/Documentație%20proiect.md) ·
@@ -57,14 +58,13 @@ npx convex dev        # prima data: login + creeaza deployment; genereaza convex
 În alt terminal, tot din `app/`:
 
 ```powershell
-npx convex run importData:places     # cele 143 de locuri din GeoJSON (se poate rula de mai multe ori, fără duplicate)
+npx convex run importData:places     # cele 156 de locuri din GeoJSON (se poate rula de mai multe ori, fără duplicate)
 npx convex run importData:testData   # opțional: 46 de utilizatori și 670 de recenzii FICTIVE, pentru filtre și dashboard
 npm run dev                          # http://localhost:5173
 ```
 
 - Fișierul `app/.env.local` (nu se pune în git) conține `VITE_CONVEX_URL`, scris de `npx convex dev`. Opțional se poate adăuga `VITE_ARCGIS_API_KEY=<cheia ta ArcGIS>`: cu cheie, harta de bază este ArcGIS (`arcgis/light-gray`); fără cheie, aplicația folosește harta de bază OpenStreetMap.
-- `npx convex run importData:clearTestData` șterge utilizatorii și recenziile fictive.
-- `places:seed` adaugă 3 locuri de exemplu; nu se rulează după `importData:places` (ar dubla Biblioteca Centrală Universitară).
+- `npx convex run importData:clearTestData` șterge utilizatorii fictivi (cei cu `testUsername`) și recenziile și favoritele lor.
 - Un cont devine administrator cu `npx convex run admin:makeAdmin '{"userId":"<id>"}'` (id-ul din tabelul `users`, în dashboard-ul Convex).
 
 ## Date GIS
@@ -72,8 +72,11 @@ npm run dev                          # http://localhost:5173
 ```powershell
 cd app
 node scripts/osm-to-geojson.mjs --fill-addresses   # descarcă din Overpass, completează adresele lipsă (Nominatim) și rescrie public/data/study-places.geojson
+node scripts/add-manual-places.mjs     # aplică data/manual-places.json peste study-places.geojson existent, fără rețea (idempotent)
 node scripts/generate-test-data.mjs    # regenerează data/test-data.json (determinist, sămânța 2026)
 ```
+
+`study-places.geojson` are **156 de locuri** (32 biblioteci, 115 cafenele, 9 coworking): 143 din selecția automată OpenStreetMap (Overpass, 25.11.2026) și 13 din lista echipei, din `app/data/manual-places.json` (3 dintre ele sunt închise definitiv: AYO Café, Acuarela, Bob George; Acuarela e potrivită doar după nume, deci neconfirmată). Coordonatele lor vin doar din OpenStreetMap / Nominatim, nu din Google Maps. `osm-to-geojson.mjs` aplică lista automat (`--no-manual` o dezactivează, `--manual <fișier>` alege alt fișier); `add-manual-places.mjs` o aplică fără rețea peste fișierul existent. Scriptul nu scrie nimic dacă răspunsul Overpass are un `remark` de eroare, sub 100 de locuri (`--min N`) sau sub 80% din locurile OSM existente (`--force` ignoră pragurile).
 
 După regenerarea locurilor trebuie rulat din nou `node scripts/generate-test-data.mjs` (recenziile de test referă locurile prin `osmId`), apoi `npx convex dev` trebuie repornit (fișierele sunt incluse în funcțiile de import la deploy) și datele reimportate cu `importData:places` și, dacă le folosești, `importData:testData`. Scraper-ul multi-sursă (OpenStreetMap + Overture Maps, task D9) va scrie același fișier, în același format.
 

@@ -67,7 +67,7 @@ Reguli de integritate:
 
 > Responsabil: **Susai Florian** · D3 și D6 – versiune detaliată; D9 (scraper) – planificat
 
-**Setul inițial (D3).** `app/public/data/study-places.geojson` este generat de `app/scripts/osm-to-geojson.mjs` din OpenStreetMap, prin Overpass API: **143 de locuri** (32 de biblioteci, 102 cafenele, 9 spații de coworking), date OSM din 25 noiembrie 2026. Interogarea ia, din zona administrativă București (`admin_level=4`), toate elementele (noduri, căi, relații – cu centrul calculat) cu `amenity=library`, `amenity=coworking_space`, `office=coworking` și `amenity=cafe`. Scriptul încearcă pe rând patru servere Overpass publice, cu reîncercare, fiindcă sunt des ocupate.
+**Setul inițial (D3).** `app/public/data/study-places.geojson` este generat de `app/scripts/osm-to-geojson.mjs` din OpenStreetMap, prin Overpass API: **156 de locuri** (32 de biblioteci, 115 cafenele, 9 spații de coworking): **143** din selecția automată OpenStreetMap (date OSM din 25 noiembrie 2026) și **13** din lista echipei (`app/data/manual-places.json`, descrisă mai jos). Interogarea ia, din zona administrativă București (`admin_level=4`), toate elementele (noduri, căi, relații – cu centrul calculat) cu `amenity=library`, `amenity=coworking_space`, `office=coworking` și `amenity=cafe`. Scriptul încearcă pe rând patru servere Overpass publice, cu reîncercare, fiindcă sunt des ocupate.
 
 Reguli de curățare:
 
@@ -79,21 +79,37 @@ Reguli de curățare:
 - adresele lipsă se pot completa (`--fill-addresses`) prin Nominatim (reverse geocoding, cel mult o cerere pe secundă, conform politicii de utilizare) și sunt marcate `addressApprox: true`;
 - descrierea se generează din etichete: tipul bibliotecii (universitară, pentru copii, filială a Bibliotecii Metropolitane, națională), lanțul cafenelei, plus Wi-Fi, terasă, aer condiționat, acces cu scaun rulant.
 
+**Locurile din lista echipei (13).** Lista „Cafenele și locuri cute” a echipei are 14 locații; Camera din Față exista deja în datele OSM, deci celelalte 13 sunt adăugate din `app/data/manual-places.json`. Sursa listei este echipa, dar **coordonatele vin doar din OpenStreetMap / Nominatim** („© OpenStreetMap contributors”, ODbL), nu din Google Maps, fiindcă termenii Google nu permit stocarea și afișarea lor pe altă hartă. Locurile au fost localizate în trei feluri:
+
+| Cum a fost localizat | Locuri | `osmId` |
+| --- | --- | --- |
+| POI în OSM (punctul locului, cu `osmId` real) | Bernschutz&Co, Garage Cafe Kiseleff, Ceainăria Infinitea, BOB Coffee Lab, Soeur Coffee Shop, Mingle – Vintage & Coffee Shop, Coftale Specialty Coffee Shop | `node/…` |
+| POI în OSM, potrivit **doar după nume** (neconfirmat) | Acuarela: singurul „Acuarela” din București în OSM (restaurant pe Strada Polonă); echipa trebuie să confirme | `node/3404200024` |
+| Nodul de adresă din Nominatim (potrivire exactă a numărului) | AYO Café, Animaletto House, Bob George | `manual/<slug>` |
+| Interpolat între nodurile de adresă OSM vecine (`addressApprox: true`, precizie de aproximativ 30–40 m) | NOI Coffee Bar – Carol, FORMA Coffee Shop & Art Gallery | `manual/<slug>` |
+
+- Trei locuri din listă sunt **închise definitiv** (AYO Café, Acuarela, Bob George): rămân în fișier, cu „închis definitiv” în descriere. Animaletto House este restaurant italian; are tipul `cafe`, fiindcă schema acceptă doar `library`, `cafe` și `coworking`.
+- Bernschutz&Co, Ceainăria Infinitea și BOB Coffee Lab lipseau din cele 143 de locuri automate, fiindcă nu au eticheta Wi-Fi în OSM.
+- **Camera din Față** exista deja (`node/3798121589`); i s-a completat doar adresa, ca „Strada Dimitri Ivanovici Mendeleev 22” (în listă: „Strada D. I. Mendeleev 22”). Importul actualizează adresa unui loc existent doar dacă noua adresă o prelungește pe cea veche.
+- **Mecanismul.** `manual-places.json` are două liste, `places` (locurile noi) și `overrides` (corecturi la locuri OSM existente); câmpurile `status` și `note` sunt doar informative și nu ajung în GeoJSON. `osm-to-geojson.mjs` aplică lista automat după descărcare; `--no-manual` o dezactivează, iar `--manual <fișier>` alege alt fișier. `app/scripts/add-manual-places.mjs` o aplică peste GeoJSON-ul existent, fără rețea, și poate fi rulat de oricâte ori cu același rezultat (scoate întâi locurile din `metadata.manualOsmIds`, apoi le adaugă din nou). `generate-test-data.mjs` ignoră locurile manuale, deci `test-data.json` nu s-a schimbat.
+
+**Protecții ale scriptului.** `osm-to-geojson.mjs` refuză să scrie fișierul (cod de ieșire 1, fișierul rămâne neatins) dacă răspunsul Overpass are un `remark` de eroare, dacă are sub 100 de locuri (`--min N` schimbă pragul) sau sub 80% din locurile OSM existente; `--force` ignoră ambele praguri. Literele cu sedilă (forma veche a lui s și t cu cedilă, des întâlnită în datele OSM) sunt normalizate la ș/ț, cu virgulă, iar funcțiile scriptului sunt exportate, ca să poată fi refolosite în scraper (D9).
+
 **Formatul GeoJSON** este contractul dintre date, import și hartă; orice sursă nouă (inclusiv scraper-ul) trebuie să producă exact acest format:
 
 | Element | Conținut |
 | --- | --- |
 | `type`, `name` | `FeatureCollection`, `studyspots-bucuresti` |
-| `metadata` | `source`, `attribution`, `license`, `osmTimestamp`, `selection` (regula pentru cafenele), `counts` (număr de locuri pe tip) |
+| `metadata` | `source`, `attribution`, `license`, `osmTimestamp`, `selection` (regula pentru cafenele), `counts` (număr de locuri pe tip, totalul final); când există locuri manuale: `manual` (13), `manualSource`, `manualOsmIds` |
 | `geometry` | `Point`, coordonate `[lng, lat]` în WGS84, rotunjite la 6 zecimale |
-| `properties.osmId` | `node/…`, `way/…` sau `relation/…`: cheia de deduplicare la import |
+| `properties.osmId` | `node/…`, `way/…`, `relation/…` sau `manual/<slug>` (locurile manuale fără element OSM): cheia de deduplicare la import |
 | `properties.name`, `properties.type` | numele; `library` / `cafe` / `coworking` |
-| `properties.address`, `properties.addressApprox` | strada și numărul; `true` dacă adresa vine din reverse geocoding |
+| `properties.address`, `properties.addressApprox` | strada și numărul; `true` dacă adresa vine din reverse geocoding sau poziția este interpolată |
 | `properties.openingHours` | sintaxa OSM `opening_hours` (ex. `Mo-Fr 08:00-20:00`) sau text gol |
 | `properties.description` | textul generat din etichete |
 | `properties.website`, `properties.internetAccess`, `properties.wheelchair` | din etichetele OSM, sau `null` |
 
-Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Importul (`importData:places`) folosește `name`, `type`, `address`, `openingHours`, `description`, coordonatele și `osmId`; rulat de mai multe ori nu creează duplicate (a doua rulare: `added: 0, skipped: 143`). Licența datelor este ODbL 1.0 („© OpenStreetMap contributors”), menționată în `metadata` și în README.
+Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Importul (`importData:places`) folosește `name`, `type`, `address`, `openingHours`, `description`, coordonatele și `osmId`; rulat de mai multe ori nu creează duplicate: întoarce `{ added, updated, skipped }`; prima rulare pe o BD cu cele 143 de locuri automate dă `{ added: 13, updated: 1, skipped: 142 }` (cele 13 locuri noi și adresa Camerei din Față), iar a doua `{ added: 0, updated: 0, skipped: 156 }`. Pentru un loc existent importul completează doar adresa, și numai dacă noua adresă începe cu cea veche, ca să nu suprascrie modificările făcute de administrator. Licența datelor este ODbL 1.0 („© OpenStreetMap contributors”), menționată în `metadata` și în README.
 
 **Scraper-ul multi-sursă (D9, planificat).** Scriptul `app/scripts/scrape-places.mjs` adună locurile din mai multe surse deschise și scrie **același fișier, în același format**, astfel încât harta, panoul de detalii și importul să funcționeze fără nicio modificare:
 
@@ -108,7 +124,7 @@ Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Imp
 
 Google Maps nu este folosit: termenii Google Maps Platform interzic scraping-ul, stocarea conținutului Places (cu excepția identificatorului `place_id`) și afișarea lui pe o hartă care nu este Google (vezi Introducere → Studiu de piață).
 
-**Date de test (D6).** `app/scripts/generate-test-data.mjs` scrie `app/data/test-data.json`: **46 de utilizatori fictivi** (cu prefixul `test_`, nu se pot autentifica) și **670 de recenzii fictive** pentru 138 de locuri. Generarea este deterministă (generator pseudo-aleator mulberry32, sămânța 2026): la fiecare rulare rezultă aceleași date. Notele urmează un profil pe tip de loc (de exemplu liniștea ≈ 4,5 la biblioteci, prizele ≈ 2,4 la cafenele, Wi-Fi-ul ≈ 4,6 la coworking), cu variație aleatoare, rotunjite la întregi între 1 și 5; bibliotecile și spațiile de coworking primesc în medie mai multe recenzii; datele recenziilor sunt între 28 septembrie și 25 noiembrie 2026 (începutul semestrului). Se respectă regulile din baza de date: o recenzie per utilizator per loc, note întregi 1–5. Importul: `npx convex run importData:testData` (traduce `osmId` în `Id<places>` și username-ul în `Id<users>`, apoi recalculează mediile); `importData:clearTestData` șterge tot ce a adăugat. Planificat (D10): check-in-uri fictive, cu vârfuri realiste pe ore (10–14 și 16–20) și mai multe în sesiune, pentru graficele de ocupare.
+**Date de test (D6).** `app/scripts/generate-test-data.mjs` scrie `app/data/test-data.json`: **46 de utilizatori fictivi** (cu prefixul `test_`, nu se pot autentifica) și **670 de recenzii fictive** pentru 138 de locuri. Generarea este deterministă (generator pseudo-aleator mulberry32, sămânța 2026): la fiecare rulare rezultă aceleași date. Notele urmează un profil pe tip de loc (de exemplu liniștea ≈ 4,5 la biblioteci, prizele ≈ 2,4 la cafenele, Wi-Fi-ul ≈ 4,6 la coworking), cu variație aleatoare, rotunjite la întregi între 1 și 5; bibliotecile și spațiile de coworking primesc în medie mai multe recenzii; datele recenziilor sunt între 28 septembrie și 25 noiembrie 2026 (începutul semestrului). Se respectă regulile din baza de date: o recenzie per utilizator per loc, note întregi 1–5. Importul: `npx convex run importData:testData` (traduce `osmId` în `Id<places>` și username-ul în `Id<users>`, apoi recalculează mediile); `importData:testData` validează notele înainte de import (întregi 1–5, exact cele 5 criterii, comentariu de cel mult 2000 de caractere), iar `importData:clearTestData` șterge toți utilizatorii fictivi din BD (cei cu `testUsername`), împreună cu recenziile și favoritele lor, și recalculează mediile. Locurile din lista echipei nu primesc recenzii de test. Planificat (D10): check-in-uri fictive, cu vârfuri realiste pe ore (10–14 și 16–20) și mai multe în sesiune, pentru graficele de ocupare.
 
 ## Structurarea interfețelor aplicațiilor
 
@@ -141,7 +157,7 @@ Google Maps nu este folosit: termenii Google Maps Platform interzic scraping-ul,
 | `reviews:byPlace` | query | public | `placeId` | recenziile locului |
 | `favorites:toggle` | mutation | autentificat | `placeId` | `{ favorite: boolean }` |
 | `favorites:mine` | query | autentificat | – | locurile favorite ale utilizatorului |
-| `stats:dashboard` | query | public | – | totaluri, medii pe criterii, locuri pe tip, top locuri, evoluție săptămânală |
+| `stats:dashboard` | query | public | – | statistici pentru dashboard: locuri cu recenzii (medii pe criterii), număr de locuri pe tip, studenți distincți, recenzii pe săptămână (luni, ora Bucureștiului) și `truncated` |
 | `importData:places` / `importData:testData` | internalMutation | doar din CLI / server | date GeoJSON / JSON | import date inițiale |
 
 **Funcții planificate** (recenzii – B6, check-in – B13, proprietar loc – B14, scraper – D9)
@@ -193,7 +209,7 @@ Interfața este o singură pagină, cu vederi selectate din bara de sus (rutare 
 
 ![10-mockup-dashboard](diagrame/10-mockup-dashboard.png)
 
-*Mockup-ul paginii Statistici (D4, D5), realizat împreună de Florian și Andrei, cu cifrele datelor demonstrative (143 de locuri, 670 de recenzii).*
+*Mockup-ul paginii Statistici (D4, D5), realizat împreună de Florian și Andrei, cu cifrele datelor demonstrative (156 de locuri, 670 de recenzii).*
 
 ![11-mockup-admin](diagrame/11-mockup-admin.png)
 
@@ -205,14 +221,14 @@ Interfața este o singură pagină, cu vederi selectate din bara de sus (rutare 
 
 Pagina este în `app/src/dashboard/` (`Dashboard.tsx` – pagina, `charts.ts` – opțiunile comune Chart.js, `stats.ts` – calculul statisticilor, `demoData.ts` – datele demonstrative) și nu cere cont.
 
-- **Filtre comune** pentru toată pagina: tipul de loc (toate / biblioteci / cafenele / coworking), criteriul (general sau unul din cele 5) și numărul minim de recenzii pe care trebuie să le aibă un loc ca să intre în clasament.
+- **Filtre:** tipul de loc (toate / biblioteci / cafenele / coworking) și criteriul (general sau unul din cele 5) se aplică indicatorilor, graficului pe tip, graficului pe săptămâni și Top 10. La „Media pe criteriu, pe tip” se arată doar tipul și criteriul alese; „General” arată toate criteriile. „Minim recenzii (Top 10)” se aplică doar clasamentului.
 - **Indicatori:** locuri pe hartă, recenzii, studenți care au scris recenzii, media pe criteriul ales.
 - **Top 10 locuri** pe criteriul ales (grafic cu bare orizontale; culoarea barei = tipul locului; butonul „Vezi ca tabel” arată aceleași date ca tabel, pentru accesibilitate).
 - **Media pe criteriu, pe tip de loc** (bare grupate): compară bibliotecile, cafenelele și spațiile de coworking pe fiecare criteriu.
-- **Recenzii pe săptămână** (grafic linie, o linie pe tip de loc, cu tooltip la hover); ultima săptămână este marcată ca fiind în curs.
+- **Recenzii pe săptămână** (grafic linie, o linie pe tip de loc, cu tooltip la hover); săptămânile încep luni la 00:00, ora Bucureștiului. Fereastra se termină în săptămâna curentă (după ceasul browserului), iar ultima săptămână este marcată ca fiind în curs. Pe datele demonstrative, fereastra rămâne fixă până la ultima recenzie fictivă (25 nov. 2026).
 - **Compară un loc cu media tipului său** (bare): utilizatorul alege un loc și îi vede notele lângă media tipului.
-- **Date reale / Date demonstrative:** comutatorul din dreapta sus. Datele reale vin din `stats:dashboard`; datele demonstrative sunt locurile reale cu recenziile fictive D6, calculate în browser cu **aceeași funcție** (`computeStats`) ca pe server, deci cele două variante arată identic. Când baza de date nu are recenzii, pagina afișează „Încă nu există recenzii” și propune datele demonstrative.
-- Detalii de implementare: culorile tipurilor sunt aceleași ca pe hartă; graficele se desenează după `document.fonts.ready` (altfel etichetele lungi erau tăiate), iar numele lungi se scurtează după lățimea graficului; pe telefon (lățime de 390 px) graficele încap pe ecran.
+- **Date reale / Date demonstrative:** comutatorul din dreapta sus. Datele reale vin din `stats:dashboard`; datele demonstrative sunt locurile reale cu recenziile fictive D6, calculate în browser cu **aceeași funcție** (`computeStats`) ca pe server, deci cifrele agregate sunt identice (156 de locuri, 670 de recenzii, media 3,32); diferă doar fereastra graficului pe săptămâni. Dacă datele demonstrative nu se încarcă, apar un mesaj de eroare și butonul „Încearcă din nou”. Dacă baza de date depășește limitele de citire, apare un avertisment că statisticile sunt parțiale (`truncated`). Când baza de date nu are recenzii, pagina afișează „Încă nu există recenzii” și propune datele demonstrative.
+- Detalii de implementare: pagina Statistici (cu Chart.js) se încarcă separat, prin `React.lazy`, deci nu mai este în pachetul principal (chunk-ul Dashboard ≈ 184 kB; pachetul principal a scăzut de la 994,78 kB la 895,18 kB); culorile și etichetele tipurilor vin din `placeMeta.ts`, deci sunt aceleași ca pe hartă; graficele se desenează după `document.fonts.ready` (altfel etichetele lungi erau tăiate), iar numele lungi se scurtează după lățimea graficului; pe telefon (lățime de 390 px) graficele încap pe ecran.
 
 *(planificat, D10)* Două grafice noi din check-in-uri: **ocuparea pe ore** (check-in-uri pe oră a zilei și pe zi a săptămânii, „ore de vârf”) și **cele mai pline locuri acum**; pentru proprietar, aceleași statistici filtrate pe locul lui (note în timp, check-in-uri pe ore), în „Locurile mele”.
 
@@ -373,7 +389,7 @@ Aplicația este o aplicație web scrisă integral în **TypeScript**: frontend R
 
 ## Specifice
 
-- Harta: `Map` + `MapView` din `@arcgis/core` (modulele `@arcgis/core/Map`, `@arcgis/core/views/MapView`), cu basemap-ul `arcgis/light-gray` când există cheia `VITE_ARCGIS_API_KEY` (configurată prin `esriConfig.apiKey`), altfel cu basemap-ul `osm`.
+- Harta: `Map` + `MapView` din `@arcgis/core` (modulele `@arcgis/core/Map`, `@arcgis/core/views/MapView`), cu basemap-ul `arcgis/light-gray` când există cheia `VITE_ARCGIS_API_KEY` (configurată prin `esriConfig.apiKey`), altfel cu basemap-ul `osm`. Cu basemap-ul Esri (cu cheie) harta afișează atribuirea „© OpenStreetMap contributors”; basemap-ul OSM o afișează deja.
 - Markerele locurilor: `GraphicsLayer` populat din rezultatul query-ului `places:filter`, câte un `Graphic` cu `Point` și `PictureMarkerSymbol` diferit pe tip; un al doilea `GraphicsLayer` pentru poziția utilizatorului.
 - Încadrarea rezultatelor pe hartă: geometrie `Multipoint` și `view.goTo()`.
 - Detaliile locului: panou React deschis la click pe hartă (`view.hitTest`) sau pe lista din bara laterală; *(planificat, F4)* recenziile se încarcă reactiv din `reviews:byPlace`.
