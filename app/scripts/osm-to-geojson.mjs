@@ -8,6 +8,21 @@
 //   node scripts/osm-to-geojson.mjs --all-cafes      include toate cafenelele, nu doar cele potrivite pentru studiu
 //   node scripts/osm-to-geojson.mjs --out alt.geojson
 //   node scripts/osm-to-geojson.mjs --fill-addresses completeaza adresele lipsa prin Nominatim (reverse geocoding, 1 cerere/s)
+//   node scripts/osm-to-geojson.mjs --no-manual      nu adauga locurile din data/manual-places.json (implicit se adauga)
+//   node scripts/osm-to-geojson.mjs --manual alt.json  foloseste alt fisier de locuri manuale
+//
+// Locurile manuale (data/manual-places.json: lista curatoriata a echipei, cu coordonate din OpenStreetMap/Nominatim)
+// se adauga dupa filtrarea Overpass, ca sa nu se piarda la o regenerare. Pentru a le aplica fisierului existent,
+// fara retea: node scripts/add-manual-places.mjs
+//
+// Protectii (un raspuns Overpass gol sau partial nu trebuie sa suprascrie datele bune):
+//   - un raspuns cu "remark" de eroare (ex. "runtime error: Query timed out") e socotit esuat; la descarcare
+//     se incearca urmatorul server, iar cu --in scriptul se opreste;
+//   - nu se scrie nimic daca sunt sub 100 de locuri (--min N schimba pragul) sau sub 80% din cate are
+//     deja fisierul de iesire; --force ignora aceste doua praguri. Iesirea e atunci cod 1, fisierul ramane neatins.
+//
+// Functiile pure (classify, toFeatures, serialize, normalizeRo...) sunt exportate, ca sa poata fi refolosite
+// (de ex. de scraperul D9); linia de comanda ruleaza doar cand fisierul e pornit direct.
 //
 // Proprietatile fiecarui punct corespund tabelului `places` din convex/schema.ts
 // (name, type, address, openingHours, description), plus osmId pentru import (B11) fara duplicate.
@@ -17,18 +32,13 @@
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const args = process.argv.slice(2);
-const opt = (name) => {
-  const i = args.indexOf(name);
-  return i === -1 ? undefined : args[i + 1];
-};
-const flag = (name) => args.includes(name);
-
-const OUT = opt("--out") ?? "public/data/study-places.geojson";
-const ALL_CAFES = flag("--all-cafes");
-const FILL_ADDRESSES = flag("--fill-addresses");
 const USER_AGENT = "studyspots-bucuresti/0.1 (proiect student ISI)";
+const DEFAULT_OUT = "public/data/study-places.geojson";
+const DEFAULT_MANUAL = "data/manual-places.json"; // locuri curatoriate, adaugate peste cele din OSM
+const DEFAULT_MIN = 100; // sub atatea locuri, raspunsul Overpass e considerat gol/partial
+const KEEP_RATIO = 0.8; // si nu mai putin de 80% din locurile din fisierul existent
 
 const QUERY = `[out:json][timeout:90];
 area["name"="București"]["admin_level"="4"]->.b;
@@ -48,6 +58,18 @@ const ENDPOINTS = [
   "https://overpass.kumi.systems/api/interpreter",
 ];
 
+// Overpass raspunde cu HTTP 200 chiar si cand interogarea a esuat (timeout, lipsa de memorie), punand
+// motivul in "remark"; "elements" e atunci gol sau partial.
+const REMARK_ERROR = /error|timed out|timeout|out of memory|too many requests|rate.?limit/i;
+export function assertUsableResponse(json) {
+  if (!json || typeof json !== "object" || !Array.isArray(json.elements)) {
+    throw new Error("raspuns Overpass fara lista \"elements\"");
+  }
+  if (typeof json.remark === "string" && REMARK_ERROR.test(json.remark)) {
+    throw new Error(`Overpass a raportat o eroare: ${json.remark}`);
+  }
+}
+
 async function fetchOverpass() {
   for (let round = 0; round < 3; round++) {
     for (const url of ENDPOINTS) {
@@ -60,6 +82,7 @@ async function fetchOverpass() {
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
+        assertUsableResponse(json); // HTTP 200 poate veni cu "remark": "runtime error: Query timed out"
         console.error(`ok: ${url} (${json.elements.length} elemente)`);
         return json;
       } catch (e) {
@@ -72,6 +95,13 @@ async function fetchOverpass() {
   }
   throw new Error("Overpass indisponibil. Reincercati mai tarziu sau folositi --in <fisier>.");
 }
+
+// ---------- text ----------
+
+// OSM contine adesea formele cu sedila (ş ţ Ş Ţ, U+015E/F, U+0162/3) in loc de cele corecte cu virgula
+// (ș ț Ș Ț, U+0218/9, U+021A/B). Se inlocuiesc doar aceste litere, in rest textul ramane neschimbat.
+const CEDILLA_TO_COMMA = { "\u015F": "\u0219", "\u0163": "\u021B", "\u015E": "\u0218", "\u0162": "\u021A" };
+export const normalizeRo = (s) => (typeof s === "string" ? s.replace(/[\u015E\u015F\u0162\u0163]/g, (c) => CEDILLA_TO_COMMA[c]) : s);
 
 // ---------- reguli de selectie ----------
 
@@ -87,7 +117,7 @@ const STUDY_CHAINS = /^(starbucks|ted'?s coffee|tucano|costa coffee|gloria jean|
 const NOT_FOR_STUDY_BRANDS = /^5 to go$/i;
 const NOT_FOR_STUDY_CUISINE = /shisha|bubble_tea/;
 
-function classify(t) {
+export function classify(t, { allCafes = false } = {}) {
   const name = (t.name ?? "").trim();
   if (!name) return null;
   if (t.opening_hours === "closed" || t.disused === "yes") return null;
@@ -96,7 +126,7 @@ function classify(t) {
   if (t.office === "coworking" || t.amenity === "coworking_space") return "coworking";
   if (t.amenity === "library") return BOOKSHOP.test(name) || SUB_COLLECTION.test(name) ? null : "library";
   if (t.amenity === "cafe") {
-    if (ALL_CAFES) return "cafe";
+    if (allCafes) return "cafe";
     if (NOT_FOR_STUDY_BRANDS.test(t.brand ?? name)) return null;
     if (t.takeaway === "only" || t.internet_access === "no") return null;
     if (NOT_FOR_STUDY_CUISINE.test(t.cuisine ?? "")) return null;
@@ -109,11 +139,11 @@ function classify(t) {
 
 function address(t) {
   const street = t["addr:street"];
-  if (!street) return t["addr:place"] ?? "";
-  return [street, t["addr:housenumber"]].filter(Boolean).join(" ");
+  if (!street) return normalizeRo(t["addr:place"] ?? "");
+  return normalizeRo([street, t["addr:housenumber"]].filter(Boolean).join(" "));
 }
 
-function description(type, t, name) {
+export function description(type, t, name) {
   let base;
   if (type === "library") {
     if (/universit|politehnic|usamv|academi|chimiei/i.test(name)) base = "Bibliotecă universitară";
@@ -122,7 +152,7 @@ function description(type, t, name) {
     else if (/na[tțţ]ional/i.test(name)) base = "Bibliotecă națională";
     else base = "Bibliotecă";
   } else if (type === "cafe") {
-    base = t.brand ? `Cafenea (${t.brand})` : "Cafenea";
+    base = t.brand ? `Cafenea (${normalizeRo(t.brand)})` : "Cafenea";
   } else {
     base = ANTICAFE.test(name) ? "Anticafenea (plata pe oră)" : "Spațiu de coworking";
   }
@@ -144,16 +174,16 @@ function distanceM(a, b) {
   return 2 * 6371000 * Math.asin(Math.sqrt(h));
 }
 
-function toFeatures(elements) {
+export function toFeatures(elements, { allCafes = false } = {}) {
   const features = [];
   for (const e of elements) {
     const t = e.tags ?? {};
-    const type = classify(t);
+    const type = classify(t, { allCafes });
     if (!type) continue;
     const lat = e.lat ?? e.center?.lat;
     const lon = e.lon ?? e.center?.lon;
     if (lat == null || lon == null) continue;
-    const name = t.name.trim();
+    const name = normalizeRo(t.name.trim().normalize("NFC"));
     features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: [round6(lon), round6(lat)] },
@@ -186,20 +216,113 @@ function toFeatures(elements) {
     if (!dup) kept.push(f);
   }
   for (const f of kept) delete f.properties._tagCount;
+  return sortFeatures(kept);
+}
 
+// Ordinea din fisier: tip (biblioteci, coworking, cafenele), apoi nume (colatie romaneasca), apoi osmId.
+// Sorteaza pe loc si returneaza aceeasi lista.
+export function sortFeatures(features) {
   const order = { library: 0, coworking: 1, cafe: 2 };
-  kept.sort(
+  return features.sort(
     (a, b) =>
       order[a.properties.type] - order[b.properties.type] ||
       a.properties.name.localeCompare(b.properties.name, "ro") ||
       a.properties.osmId.localeCompare(b.properties.osmId),
   );
-  return kept;
+}
+
+// ---------- locuri adaugate manual (data/manual-places.json) ----------
+
+// Proprietatile unui loc manual, in aceeasi ordine ca la cele din OSM (fisierul ramane uniform).
+// `status` si `note` din fisierul manual sunt informative si nu ajung in GeoJSON.
+function manualFeature(m) {
+  return {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [round6(m.lng), round6(m.lat)] },
+    properties: {
+      osmId: m.osmId,
+      name: normalizeRo(m.name.trim().normalize("NFC")),
+      type: m.type,
+      address: normalizeRo(m.address ?? ""),
+      addressApprox: m.addressApprox === true,
+      openingHours: m.openingHours ?? "",
+      description: normalizeRo(m.description ?? ""),
+      website: m.website ?? null,
+      internetAccess: m.internetAccess ?? null,
+      wheelchair: m.wheelchair ?? null,
+    },
+  };
+}
+
+// Aplica corecturile si adauga locurile manuale peste lista de features din OSM; functie pura (nu modifica
+// argumentele). `manual` = { places: [...], overrides: [...] }.
+//  - override: schimba address/addressApprox ale unui loc existent (dupa osmId); daca locul nu e in date (de ex.
+//    nu mai trece de selectia Overpass) corectura se ignora si apare in `unmatchedOverrides`;
+//  - loc manual al carui osmId exista deja (de ex. OSM l-a inclus intre timp in selectie) => se pastreaza cel din OSM;
+//  - rezultatul e sortat cu aceeasi regula ca restul datelor.
+// Intoarce { features, added: [osmId...], skipped: [osmId...], unmatchedOverrides: [osmId...] }.
+export function mergeManualPlaces(features, manual) {
+  const places = manual?.places ?? [];
+  const overrides = manual?.overrides ?? [];
+  const out = features.map((f) => ({ ...f, properties: { ...f.properties } }));
+  const byId = new Map(out.map((f) => [f.properties.osmId, f]));
+
+  const unmatchedOverrides = [];
+  for (const o of overrides) {
+    const f = byId.get(o.osmId);
+    if (!f) {
+      unmatchedOverrides.push(o.osmId);
+      continue;
+    }
+    if (typeof o.address === "string") f.properties.address = normalizeRo(o.address);
+    if (typeof o.addressApprox === "boolean") f.properties.addressApprox = o.addressApprox;
+  }
+
+  const added = [];
+  const skipped = [];
+  for (const m of places) {
+    if (!/^(node|way|relation|manual)\/[^\s/]+$/.test(m.osmId ?? "")) throw new Error(`osmId invalid in lista manuala: ${m.osmId}`);
+    if (!["library", "cafe", "coworking"].includes(m.type)) throw new Error(`${m.osmId}: tip invalid (${m.type})`);
+    if (!Number.isFinite(m.lat) || !Number.isFinite(m.lng)) throw new Error(`${m.osmId}: coordonate lipsa`);
+    if (byId.has(m.osmId)) {
+      skipped.push(m.osmId);
+      continue;
+    }
+    const f = manualFeature(m);
+    byId.set(m.osmId, f);
+    out.push(f);
+    added.push(m.osmId);
+  }
+  return { features: sortFeatures(out), added, skipped, unmatchedOverrides };
+}
+
+// Aplica lista manuala unui FeatureCollection complet: scoate locurile manuale puse la o rulare anterioara
+// (metadata.manualOsmIds), le adauga din nou si actualizeaza metadata (counts = totalul final).
+// Idempotent: a doua rulare cu aceleasi date da exact acelasi rezultat.
+export function applyManual(fc, manual, { warn = console.error } = {}) {
+  const previous = new Set(fc.metadata?.manualOsmIds ?? []);
+  const base = fc.features.filter((f) => !previous.has(f.properties.osmId));
+  const merged = mergeManualPlaces(base, manual);
+  for (const id of merged.unmatchedOverrides) warn(`atentie: corectura pentru ${id} ignorata (locul nu e in date)`);
+  for (const id of merged.skipped) warn(`atentie: ${id} exista deja in date, se pastreaza varianta din OSM`);
+  const { counts: _counts, manual: _m, manualSource: _s, manualOsmIds: _i, ...metadata } = fc.metadata ?? {};
+  const manualIds = merged.added;
+  return {
+    ...fc,
+    metadata: {
+      ...metadata,
+      counts: countByType(merged.features),
+      ...(manualIds.length > 0
+        ? { manual: manualIds.length, manualSource: manual.source ?? null, manualOsmIds: manualIds.slice().sort() }
+        : {}),
+    },
+    features: merged.features,
+  };
 }
 
 // Adresa lipsa -> strada cea mai apropiata, prin Nominatim (politica de utilizare: max 1 cerere/s,
 // User-Agent care identifica aplicatia). Adresele obtinute asa sunt marcate addressApprox: true.
-async function fillAddresses(features) {
+export async function fillAddresses(features) {
   const missing = features.filter((f) => !f.properties.address);
   console.error(`adrese lipsa: ${missing.length}, completez prin Nominatim...`);
   for (const f of missing) {
@@ -211,7 +334,7 @@ async function fillAddresses(features) {
       const a = (await res.json()).address ?? {};
       const street = a.road ?? a.pedestrian ?? a.footway ?? a.square ?? a.neighbourhood;
       if (street) {
-        f.properties.address = [street, a.house_number].filter(Boolean).join(" ");
+        f.properties.address = normalizeRo([street, a.house_number].filter(Boolean).join(" "));
         f.properties.addressApprox = true;
       }
     } catch (e) {
@@ -222,35 +345,98 @@ async function fillAddresses(features) {
 }
 
 // Un feature pe linie: fisierul ramane lizibil si diff-urile din git sunt mici.
-function serialize(fc) {
+export function serialize(fc) {
   const { features, ...head } = fc;
   const lines = features.map((f) => "    " + JSON.stringify(f));
   const headJson = JSON.stringify(head, null, 2).replace(/\n}$/, "");
   return `${headJson},\n  "features": [\n${lines.join(",\n")}\n  ]\n}\n`;
 }
 
-const raw = opt("--in") ? JSON.parse(await readFile(opt("--in"), "utf8")) : await fetchOverpass();
-if (opt("--save-raw")) await writeFile(opt("--save-raw"), JSON.stringify(raw));
+export function countByType(features) {
+  const counts = { library: 0, cafe: 0, coworking: 0 };
+  for (const f of features) counts[f.properties.type]++;
+  return counts;
+}
 
-const features = toFeatures(raw.elements);
-if (FILL_ADDRESSES) await fillAddresses(features);
-const counts = { library: 0, cafe: 0, coworking: 0 };
-for (const f of features) counts[f.properties.type]++;
+export function buildFeatureCollection(raw, features, { allCafes = false } = {}) {
+  return {
+    type: "FeatureCollection",
+    name: "studyspots-bucuresti",
+    metadata: {
+      source: "OpenStreetMap, prin Overpass API",
+      attribution: "© OpenStreetMap contributors",
+      license: "ODbL 1.0 (https://www.openstreetmap.org/copyright)",
+      osmTimestamp: raw.osm3s?.timestamp_osm_base ?? null,
+      selection: allCafes ? "toate cafenelele" : "cafenele cu Wi-Fi sau din lanturi cu locuri la mese",
+      counts: countByType(features),
+    },
+    features,
+  };
+}
 
-const fc = {
-  type: "FeatureCollection",
-  name: "studyspots-bucuresti",
-  metadata: {
-    source: "OpenStreetMap, prin Overpass API",
-    attribution: "© OpenStreetMap contributors",
-    license: "ODbL 1.0 (https://www.openstreetmap.org/copyright)",
-    osmTimestamp: raw.osm3s?.timestamp_osm_base ?? null,
-    selection: ALL_CAFES ? "toate cafenelele" : "cafenele cu Wi-Fi sau din lanturi cu locuri la mese",
-    counts,
-  },
-  features,
-};
+// Numarul de locuri din fisierul de iesire existent (null daca nu exista sau nu e un GeoJSON valid).
+// Locurile manuale nu se numara: comparatia e intre locurile din OSM.
+async function existingCount(path) {
+  try {
+    const old = JSON.parse(await readFile(path, "utf8"));
+    return Array.isArray(old.features) ? old.features.length - (old.metadata?.manualOsmIds?.length ?? 0) : null;
+  } catch (e) {
+    if (e.code !== "ENOENT") console.error(`atentie: nu pot citi ${path} pentru comparatie (${e.message})`);
+    return null;
+  }
+}
 
-await mkdir(dirname(OUT), { recursive: true });
-await writeFile(OUT, serialize(fc));
-console.error(`scris ${OUT}: ${features.length} locuri`, counts);
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (name) => {
+    const i = args.indexOf(name);
+    return i === -1 ? undefined : args[i + 1];
+  };
+  const flag = (name) => args.includes(name);
+
+  const out = opt("--out") ?? DEFAULT_OUT;
+  const allCafes = flag("--all-cafes");
+  const force = flag("--force");
+  const min = opt("--min") === undefined ? DEFAULT_MIN : Number(opt("--min"));
+  if (!Number.isInteger(min) || min < 0) throw new Error(`--min trebuie sa fie un numar intreg >= 0 (primit: ${opt("--min")})`);
+
+  const raw = opt("--in") ? JSON.parse(await readFile(opt("--in"), "utf8")) : await fetchOverpass();
+  assertUsableResponse(raw);
+  if (opt("--save-raw")) await writeFile(opt("--save-raw"), JSON.stringify(raw));
+
+  const features = toFeatures(raw.elements, { allCafes });
+
+  // Protectie: un raspuns gol/partial nu are voie sa suprascrie fisierul bun.
+  const previous = await existingCount(out);
+  const problems = [];
+  if (features.length < min) problems.push(`doar ${features.length} locuri (minim ${min}, vezi --min)`);
+  if (previous !== null && features.length < KEEP_RATIO * previous) {
+    problems.push(`${features.length} locuri, sub ${KEEP_RATIO * 100}% din cele ${previous} din ${out}`);
+  }
+  if (problems.length > 0 && !force) {
+    throw new Error(
+      `REFUZ sa scriu ${out}: ${problems.join("; ")}. Fisierul nu a fost modificat. ` +
+        `Raspunsul Overpass e probabil gol sau partial; reincercati mai tarziu sau folositi --force daca scaderea e intentionata.`,
+    );
+  }
+  if (problems.length > 0) console.error(`atentie (--force): ${problems.join("; ")}`);
+
+  if (flag("--fill-addresses")) await fillAddresses(features);
+  let fc = buildFeatureCollection(raw, features, { allCafes });
+  if (!flag("--no-manual")) {
+    const manual = JSON.parse(await readFile(opt("--manual") ?? DEFAULT_MANUAL, "utf8"));
+    fc = applyManual(fc, manual);
+  }
+
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, serialize(fc));
+  console.error(`scris ${out}: ${fc.features.length} locuri (din care ${fc.metadata.manual ?? 0} manuale)`, fc.metadata.counts);
+}
+
+// Linia de comanda ruleaza doar cand fisierul e pornit direct (nu cand e importat).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => {
+    console.error(`eroare: ${e.message}`);
+    process.exit(1);
+  });
+}

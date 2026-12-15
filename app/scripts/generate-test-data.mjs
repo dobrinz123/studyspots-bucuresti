@@ -10,7 +10,7 @@
 // Recenziile refera locurile prin osmId si utilizatorii prin username; la import (B11 + D6)
 // se traduc in Id<"places"> si Id<"users">.
 //
-// Reguli respectate (vezi docs/02-structura-bd-si-api.md):
+// Reguli respectate (vezi docs/Documentație proiect/Documentație funcțională și tehnică.md):
 //  - fiecare criteriu e un intreg 1–5;
 //  - un utilizator are cel mult o recenzie per loc;
 //  - crowdedness: 1 = mereu plin, 5 = de obicei gol.
@@ -98,7 +98,7 @@ function timestamp() {
   const u = rand() ** (1 / 2.6);
   const t = SINCE + u * (UNTIL - SINCE);
   const d = new Date(t);
-  d.setUTCHours(7 + Math.floor(rand() * 13), Math.floor(rand() * 60), Math.floor(rand() * 60), 0); // 10:00–22:00 ora RO
+  d.setUTCHours(7 + Math.floor(rand() * 13), Math.floor(rand() * 60), Math.floor(rand() * 60), 0); // 07:00–19:59 UTC = 09:00–22:59 ora Romaniei (EET/EEST, depinde de ora de vara)
   return Math.min(d.getTime(), UNTIL);
 }
 
@@ -115,7 +115,10 @@ function poisson(lambda) {
 }
 
 const geo = JSON.parse(await readFile(IN, "utf8"));
-const places = geo.features.map((f) => f.properties);
+// Locurile adaugate manual (metadata.manualOsmIds, vezi data/manual-places.json) nu primesc recenzii de test:
+// astfel datele de test raman aceleasi cand lista manuala se schimba, iar locurile noi pornesc fara recenzii.
+const manualIds = new Set(geo.metadata?.manualOsmIds ?? []);
+const places = geo.features.map((f) => f.properties).filter((p) => !manualIds.has(p.osmId));
 
 const users = [{ username: "test_admin", role: "admin" }];
 const taken = new Set(users.map((u) => u.username));

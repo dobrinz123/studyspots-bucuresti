@@ -1,12 +1,16 @@
 // Importul datelor initiale in BD (B11 + D6). Functii interne: se ruleaza doar din terminal
 // (sau din dashboard-ul Convex), nu pot fi apelate din browser.
 //
-//   npx convex run importData:places        locurile din GeoJSON-ul D3 (fara duplicate, dupa osmId)
+//   npx convex run importData:places        locurile din GeoJSON-ul D3 (OSM + cele manuale din data/manual-places.json),
+//                                            fara duplicate, dupa osmId; la un loc existent doar completeaza adresa
 //   npx convex run importData:testData      utilizatorii si recenziile FICTIVE din data/test-data.json
-//   npx convex run importData:clearTestData sterge tot ce a adaugat testData
+//   npx convex run importData:clearTestData sterge toti utilizatorii fictivi (testUsername) si recenziile lor
 //
 // Fisierele sunt incluse in bundle la deploy (import JSON), deci dupa ce le regenerati
 // cu scripturile din app/scripts/ trebuie sa rulati din nou `npx convex dev`.
+// La `tsc -b` modulul ajunge in proiectul aplicatiei prin _generated/api.d.ts; declaratia pentru *.geojson trebuie sa-l urmeze.
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./geojson.d.ts" />
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import geo from "../public/data/study-places.geojson" with { type: "json" };
@@ -27,6 +31,21 @@ type GeoFeature = {
   };
 };
 
+// Aceeasi regula ca `validate` din reviews.ts (acolo nu e exportata, iar fisierul nu e al acestui modul):
+// exact cele 5 criterii, fiecare un numar intreg intre 1 si 5.
+function validateRatings(ratings: Record<string, unknown>, where: string) {
+  const keys = Object.keys(ratings);
+  if (keys.length !== KEYS.length || !KEYS.every((k) => k in ratings)) {
+    throw new Error(`Date de test invalide (${where}): criteriile trebuie sa fie exact ${KEYS.join(", ")}`);
+  }
+  for (const k of KEYS) {
+    const x = ratings[k];
+    if (typeof x !== "number" || !Number.isInteger(x) || x < 1 || x > 5) {
+      throw new Error(`Date de test invalide (${where}): rating ${k} = ${String(x)} (trebuie intreg intre 1 si 5)`);
+    }
+  }
+}
+
 // Recalculeaza avgRatings si reviewCount pentru un loc (aceeasi regula ca in reviews:add).
 async function recompute(ctx: MutationCtx, placeId: Id<"places">) {
   const all = await ctx.db.query("reviews").withIndex("by_place", (q) => q.eq("placeId", placeId)).take(1000);
@@ -41,6 +60,7 @@ export const places = internalMutation({
   args: {},
   handler: async (ctx) => {
     let added = 0;
+    let updated = 0;
     let skipped = 0;
     for (const f of (geo as { features: GeoFeature[] }).features) {
       const p = f.properties;
@@ -49,7 +69,15 @@ export const places = internalMutation({
         .withIndex("by_osmId", (q) => q.eq("osmId", p.osmId))
         .first();
       if (existing) {
-        skipped++;
+        // Singura actualizare a unui loc existent: adresa se completeaza (ex. "Strada X" -> "Strada X 22") doar daca
+        // cea noua o prelungeste pe cea din BD. O adresa schimbata de un admin (places:update) nu e suprascrisa.
+        const next = p.address ?? "";
+        if (next !== existing.address && next.startsWith(existing.address)) {
+          await ctx.db.patch("places", existing._id, { address: next });
+          updated++;
+        } else {
+          skipped++;
+        }
         continue;
       }
       const [lng, lat] = f.geometry.coordinates;
@@ -67,13 +95,25 @@ export const places = internalMutation({
       });
       added++;
     }
-    return { added, skipped };
+    return { added, updated, skipped };
   },
 });
 
 export const testData = internalMutation({
   args: {},
   handler: async (ctx) => {
+    // 0. validare completa INAINTE de orice scriere: nimic nu se insereaza daca fisierul are o problema
+    const usernames = new Set(testFile.users.map((u) => u.username));
+    testFile.reviews.forEach((r, i) => {
+      const where = `recenzia #${i + 1}, ${r.username} la ${r.placeOsmId}`;
+      if (!usernames.has(r.username)) throw new Error(`Date de test invalide (${where}): utilizator inexistent in fisier`);
+      validateRatings(r.ratings, where);
+      if (typeof r.comment === "string" && r.comment.length > 2000) {
+        throw new Error(`Date de test invalide (${where}): comentariu prea lung`);
+      }
+      if (!Number.isFinite(r.createdAt)) throw new Error(`Date de test invalide (${where}): createdAt lipsa`);
+    });
+
     // 1. utilizatorii fictivi (o singura data, dupa testUsername)
     const userIds = new Map<string, Id<"users">>();
     for (const u of testFile.users) {
@@ -125,18 +165,20 @@ export const testData = internalMutation({
   },
 });
 
+// Sterge TOTI utilizatorii fictivi din BD (cei cu testUsername setat), nu doar cei din fisierul curent:
+// dupa o regenerare cu alta samanta, utilizatorii vechi ar ramane altfel in BD, cu recenziile lor.
+// Utilizatorii reali nu au testUsername si nu sunt atinsi.
 export const clearTestData = internalMutation({
   args: {},
   handler: async (ctx) => {
     const touched = new Set<Id<"places">>();
     let users = 0;
     let reviews = 0;
-    for (const u of testFile.users) {
-      const user = await ctx.db
-        .query("users")
-        .withIndex("by_testUsername", (q) => q.eq("testUsername", u.username))
-        .first();
-      if (!user) continue;
+    const testUsers = await ctx.db
+      .query("users")
+      .withIndex("by_testUsername", (q) => q.gt("testUsername", ""))
+      .take(5000);
+    for (const user of testUsers) {
       for (const r of await ctx.db.query("reviews").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1000)) {
         await ctx.db.delete("reviews", r._id);
         touched.add(r.placeId);
@@ -149,6 +191,6 @@ export const clearTestData = internalMutation({
       users++;
     }
     for (const placeId of touched) await recompute(ctx, placeId);
-    return { users, reviews };
+    return { users, reviews, placesUpdated: touched.size };
   },
 });

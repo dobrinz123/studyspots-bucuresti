@@ -153,16 +153,3 @@ export const remove = mutation({
     await ctx.db.delete("places", placeId);
   },
 });
-
-// Date de pornire pentru dezvoltare. Rulare: npx convex run places:seed
-export const seed = mutation({
-  args: {},
-  handler: async (ctx) => {
-    if ((await ctx.db.query("places").first()) !== null) return "deja populat";
-    const base = { avgRatings: zero, reviewCount: 0, openingHours: "", description: "" };
-    await ctx.db.insert("places", { ...base, name: "Biblioteca Centrala Universitara", type: "library", address: "Str. Boteanu 1", lat: 44.4357, lng: 26.0997 });
-    await ctx.db.insert("places", { ...base, name: "Cafenea exemplu", type: "cafe", address: "Centrul Vechi", lat: 44.4313, lng: 26.1022 });
-    await ctx.db.insert("places", { ...base, name: "Coworking exemplu", type: "coworking", address: "Piata Victoriei", lat: 44.4523, lng: 26.0865 });
-    return "ok";
-  },
-});
