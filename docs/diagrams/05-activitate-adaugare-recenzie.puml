@@ -11,7 +11,7 @@ start
 if (Utilizator autentificat?) then (Da)
   repeat
     |Student|
-    :Completeaza ratingurile (aglomeratie, prize,\nliniste, Wi-Fi, siguranta) si comentariul;
+    :Completeaza ratingurile (aglomerare, prize,\nliniste, Wi-Fi, siguranta) si comentariul;
     :Trimite recenzia;
     |Sistem|
     :Valideaza datele pe server\n(rating intreg 1-5 pentru fiecare criteriu);

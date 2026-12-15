@@ -9,14 +9,15 @@ skinparam LegendBorderColor white
 
 ' Culori: albastru = Dobrin, verde = Andrei, portocaliu = Florian, gri = toata echipa.
 ' L13 este saptamana de rezerva (corectarea bug-urilor si publicarea aplicatiei).
-!define D() <#9CC9F5>　
-!define A() <#A8E6A1>　
-!define F() <#F8C67E>　
-!define T() <#C8C8C8>　
-!define O() <#FFFFFF>　
+' Datele laboratoarelor L10, L11, L12 si L14 sunt cele din prezentari; pentru L8 si L13 nu exista o data stabilita in documentatie.
+!define D() <#9CC9F5><U+00A0><U+00A0><U+00A0>
+!define A() <#A8E6A1><U+00A0><U+00A0><U+00A0>
+!define F() <#F8C67E><U+00A0><U+00A0><U+00A0>
+!define T() <#C8C8C8><U+00A0><U+00A0><U+00A0>
+!define O() <#FFFFFF><U+00A0><U+00A0><U+00A0>
 
 legend
-| Task | Responsabil | L8 | L10 | L11 | L12 | L13 | L14 |
+| Task | Responsabil | L8 | L10 (11.12.2026) | L11 (18.12.2026) | L12 (08.01.2027) | L13 | L14 (19.01.2027) |
 | B1 Schema BD + diagrama ER | Dobrin David Marius | O() | D() | O() | O() | O() | O() |
 | B2 Setup backend Convex, .env | Dobrin David Marius | O() | D() | O() | O() | O() | O() |
 | B3 Inregistrare + login, sesiune JWT | Dobrin David Marius | O() | O() | D() | O() | O() | O() |

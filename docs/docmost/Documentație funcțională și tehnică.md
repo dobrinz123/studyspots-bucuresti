@@ -21,7 +21,7 @@ component "Geolocation API\n(browser)" as GEO
 component "Logica aplicatiei / API\n(functii Convex: query / mutation)" as API
 component "Autentificare si roluri\n(Convex Auth)" as AUTH
 component "Functii programate\n(Convex scheduler / cron:\nexpirarea check-in-urilor)" as CRON
-cloud "ArcGIS Online\nbasemap" as GIS
+cloud "Basemap: ArcGIS Online\n(cu cheie API) sau\nOpenStreetMap (fara cheie)" as GIS
 database "Baza de date Convex\nusers, places, reviews, favorites,\ncheckIns, ownerClaims" as DB
 file "GeoJSON\nstudy-places.geojson" as GJ
 component "Scraper locatii (D9)\nscripts Node.js" as SCR
@@ -44,14 +44,14 @@ GJ --> API : import (importData:places)
 @enduml
 ```
 
-Aplicația este o aplicație web de tip SPA (Single Page Application). Clientul este scris în **React + TypeScript** (construit cu Vite) și afișează harta cu **ArcGIS Maps SDK for JavaScript**. Backend-ul, baza de date și autentificarea sunt asigurate de **Convex**: funcții server scrise în TypeScript (query / mutation), apelate din client printr-o conexiune WebSocket. Query-urile sunt reactive: când se adaugă o recenzie, se face un check-in sau se modifică un loc, harta și dashboard-ul se actualizează automat, fără reîncărcarea paginii. Locurile sunt adunate de un scraper (scripturi Node.js rulate de echipă, nu de browser) din OpenStreetMap și Overture Maps, într-un fișier GeoJSON importat apoi în baza de date.
+Aplicația este o aplicație web de tip SPA (Single Page Application). Clientul este scris în **React + TypeScript** (construit cu Vite) și afișează harta cu **ArcGIS Maps SDK for JavaScript**. Backend-ul, baza de date și autentificarea sunt asigurate de **Convex**: funcții server scrise în TypeScript (query / mutation), apelate din client printr-o conexiune WebSocket. Query-urile sunt reactive: când se adaugă o recenzie sau se modifică un loc (și, *(planificat)*, când se face un check-in), harta și dashboard-ul se actualizează automat, fără reîncărcarea paginii. Locurile sunt adunate din OpenStreetMap de un script Node.js rulat de echipă, nu de browser (`osm-to-geojson.mjs`), într-un fișier GeoJSON importat apoi în baza de date; *(planificat, D9)* scraper-ul multi-sursă adaugă și Overture Maps.
 
 Fluxul principal:
 
-1. Utilizatorul deschide aplicația; clientul încarcă harta de bază din ArcGIS Online, centrată pe București.
+1. Utilizatorul deschide aplicația; clientul încarcă harta de bază, centrată pe București: `arcgis/light-gray` din ArcGIS Online dacă există cheia `VITE_ARCGIS_API_KEY` (în `app/.env.local`), altfel harta OpenStreetMap.
 2. Clientul cere lista de locuri (`places:filter`) de la Convex și le desenează pe hartă într-un `GraphicsLayer`, cu simbol diferit pe tip (bibliotecă / cafenea / coworking).
-3. La click pe un loc se deschide panoul de detalii cu mediile pe criterii și recenziile (`reviews:byPlace`).
-4. Pentru „cel mai apropiat loc", clientul ia poziția din Geolocation API și calculează distanța geodezică până la fiecare loc (operatorul `geodeticDistanceOperator` din ArcGIS; pe server există și varianta Haversine în `places:nearest`).
+3. La click pe un loc se deschide panoul de detalii cu mediile pe criterii; *(planificat, F4)* lista recenziilor (`reviews:byPlace`).
+4. Pentru „cel mai apropiat loc”, clientul ia poziția din Geolocation API și calculează distanța geodezică până la fiecare loc (operatorul `geodeticDistanceOperator` din ArcGIS; pe server există și varianta Haversine în `places:nearest`).
 5. Operațiile care scriu date (recenzii, favorite, administrare locuri) trec prin Convex Auth; rolul de administrator este verificat pe server.
 6. *(planificat)* **Check-in:** clientul trimite poziția curentă; serverul verifică distanța până la loc (≤ 150 m), salvează check-in-ul și crește numărul de studenți prezenți; o funcție programată (Convex scheduler) îl expiră după 2 ore.
 7. *(planificat)* **Proprietar loc:** cererea de revendicare este aprobată de administrator; apoi serverul permite proprietarului să editeze doar locul lui (verificarea `requirePlaceManager`).
@@ -59,7 +59,7 @@ Fluxul principal:
 
 ## Structurarea datelor
 
-> Responsabil: **Dobrin David Marius** (B1, B11, B13, B14) · versiune inițială, se detaliază după implementare. Subsecțiunea „Datele GIS": **Susai Florian** (D3, D6, D9).
+> Responsabil: **Dobrin David Marius** (B1, B11, B13, B14) · versiune inițială, se detaliază după implementare. Subsecțiunea „Datele GIS”: **Susai Florian** (D3, D6, D9).
 
 Datele sunt stocate în baza de date **Convex**, o bază de date document-relațională găzduită în cloud. Schema este definită în `app/convex/schema.ts` și este validată la fiecare scriere. Legăturile dintre tabele (echivalentul cheilor străine) sunt câmpuri de tip `v.id("tabel")`, verificate de Convex. Username-ul și hash-ul parolei sunt păstrate în tabelele interne ale componentei Convex Auth, nu în tabelele aplicației.
 
@@ -216,7 +216,7 @@ Reguli de curățare:
 | `properties.description` | textul generat din etichete |
 | `properties.website`, `properties.internetAccess`, `properties.wheelchair` | din etichetele OSM, sau `null` |
 
-Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Importul (`importData:places`) folosește `name`, `type`, `address`, `openingHours`, `description`, coordonatele și `osmId`; rulat de mai multe ori nu creează duplicate (a doua rulare: `added: 0, skipped: 143`). Licența datelor este ODbL 1.0 („© OpenStreetMap contributors"), menționată în `metadata` și în README.
+Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Importul (`importData:places`) folosește `name`, `type`, `address`, `openingHours`, `description`, coordonatele și `osmId`; rulat de mai multe ori nu creează duplicate (a doua rulare: `added: 0, skipped: 143`). Licența datelor este ODbL 1.0 („© OpenStreetMap contributors”), menționată în `metadata` și în README.
 
 **Scraper-ul multi-sursă (D9, planificat).** Scriptul `app/scripts/scrape-places.mjs` adună locurile din mai multe surse deschise și scrie **același fișier, în același format**, astfel încât harta, panoul de detalii și importul să funcționeze fără nicio modificare:
 
@@ -224,8 +224,8 @@ Fișierul are câte un feature pe linie, ca diff-urile din git să fie mici. Imp
 2. **Overture Maps Places** (a doua sursă): locurile din dreptunghiul Bucureștiului (aproximativ 25,96–26,25 E și 44,33–44,55 N), descărcate cu CLI-ul `overturemaps` (Python) sau cu DuckDB direct din fișierele GeoParquet publice. Se păstrează categoriile bibliotecă, cafenea / coffee shop și coworking, cu scor de încredere suficient (pragul se stabilește la implementare, ex. ≥ 0,7), apoi se aplică filtrul exact pe limita Bucureștiului.
 3. **Normalizare** la formatul de mai sus: tipul (din categorie), numele, adresa (prima adresă din sursă), site-ul; `openingHours` rămâne gol când sursa nu îl are.
 4. **Deduplicare între surse:** același tip, nume asemănător (comparat fără diacritice și majuscule) și distanță sub 75 m înseamnă același loc. Geometria și câmpurile OSM au prioritate; Overture completează doar ce lipsește (adresa, site-ul).
-5. **Regula „potrivit pentru studiu":** cafenelele din Overture fără informații despre Wi-Fi și care nu sunt din lanțurile cunoscute nu intră automat; sunt scrise într-un fișier separat, pe care îl verifică un membru al echipei.
-6. **Ieșire:** `metadata` primește lista surselor, atribuirile („© OpenStreetMap contributors", „Overture Maps Foundation") și licențele; fiecare feature primește în plus `source` (`osm` / `overture`) și `sourceId` (ex. `overture/<id>`), iar `osmId` rămâne pentru locurile din OSM. Proprietățile noi sunt ignorate de codul existent.
+5. **Regula „potrivit pentru studiu”:** cafenelele din Overture fără informații despre Wi-Fi și care nu sunt din lanțurile cunoscute nu intră automat; sunt scrise într-un fișier separat, pe care îl verifică un membru al echipei.
+6. **Ieșire:** `metadata` primește lista surselor, atribuirile („© OpenStreetMap contributors”, „Overture Maps Foundation”) și licențele; fiecare feature primește în plus `source` (`osm` / `overture`) și `sourceId` (ex. `overture/<id>`), iar `osmId` rămâne pentru locurile din OSM. Proprietățile noi sunt ignorate de codul existent.
 7. **Import:** `importData:places` se extinde să deduplice și după `sourceId` (câmpurile opționale `source`, `sourceId` și indexul `by_sourceId`, adăugate în schemă de comun acord cu Dobrin). Importul doar adaugă locuri noi și nu suprascrie locurile editate de administrator sau de proprietari.
 8. **Raport:** la final scriptul afișează câte locuri a găsit pe fiecare sursă, câte duplicate a unit și câte așteaptă verificarea manuală.
 
@@ -246,7 +246,7 @@ Google Maps nu este folosit: termenii Google Maps Platform interzic scraping-ul,
 
 **Autentificare:** Convex Auth, metoda username + parolă; sesiunea folosește un token JWT emis de Convex. Parolele sunt păstrate doar ca hash, de Convex Auth.
 
-**Autorizare:** rolul se citește pe server (`requireAdmin`); funcțiile de administrare refuză orice apelant care nu are rolul `admin`. *(planificat)* Pentru proprietari, `requirePlaceManager(ctx, placeId)` acceptă administratorul sau utilizatorul din `places.ownerId`; rolul rămâne `student`, iar „proprietar" rezultă din locurile deținute, deci un student poate fi și proprietar.
+**Autorizare:** rolul se citește pe server (`requireAdmin`); funcțiile de administrare refuză orice apelant care nu are rolul `admin`. *(planificat)* Pentru proprietari, `requirePlaceManager(ctx, placeId)` acceptă administratorul sau utilizatorul din `places.ownerId`; rolul rămâne `student`, iar „proprietar” rezultă din locurile deținute, deci un student poate fi și proprietar.
 
 | Funcție | Tip | Acces | Argumente | Răspuns |
 | --- | --- | --- | --- | --- |
@@ -267,13 +267,14 @@ Google Maps nu este folosit: termenii Google Maps Platform interzic scraping-ul,
 | `stats:dashboard` | query | public | – | totaluri, medii pe criterii, locuri pe tip, top locuri, evoluție săptămânală |
 | `importData:places` / `importData:testData` | internalMutation | doar din CLI / server | date GeoJSON / JSON | import date inițiale |
 
-**Funcții planificate** (check-in – B13, proprietar loc – B14, scraper – D9)
+**Funcții planificate** (recenzii – B6, check-in – B13, proprietar loc – B14, scraper – D9)
 
 | Funcție | Tip | Acces | Argumente | Răspuns |
 | --- | --- | --- | --- | --- |
 | `checkins:checkIn` | mutation | autentificat | `placeId`, `lat`, `lng`, `crowdNow?` (1–5) | id-ul check-in-ului; eroare dacă distanța e peste 150 m |
 | `checkins:checkOut` | mutation | autentificat | – | – |
 | `checkins:mine` | query | autentificat | – | check-in-ul activ și istoricul utilizatorului |
+| `checkins:clearHistory` | mutation | autentificat | – | numărul de check-in-uri șterse: tot istoricul utilizatorului (un check-in activ este închis întâi, iar `places.checkInsNow` scade); vezi riscul R16 |
 | `checkins:expire` | internalMutation | funcție programată | `checkInId` | – (scade `places.checkInsNow`) |
 | `checkins:stats` | query | public | `placeId?`, `type?` | check-in-uri pe oră și pe zi a săptămânii (pentru dashboard) |
 | `owners:requestClaim` | mutation | autentificat | `placeId`, `message` | id-ul cererii |
@@ -282,78 +283,219 @@ Google Maps nu este folosit: termenii Google Maps Platform interzic scraping-ul,
 | `owners:decideClaim` | mutation | admin | `claimId`, `approve`, `reason?` | – |
 | `owners:revoke` | mutation | admin | `placeId` | – |
 | `places:updateByOwner` | mutation | proprietarul locului sau admin | `placeId` + `description?`, `openingHours?`, `website?`, `announcement?`, `temporarilyClosed?` | – |
+| `reviews:remove` | mutation | admin (moderare); autorul recenziei pentru recenzia proprie | `reviewId` | – (recalculează `avgRatings` și `reviewCount` ale locului în aceeași mutație) |
 | `reviews:reply` | mutation | proprietarul locului | `reviewId`, `text` | – |
 | `stats:place` | query | proprietarul locului sau admin | `placeId` | statisticile unui loc: note în timp, check-in-uri pe ore |
 | `importData:places` *(extins)* | internalMutation | doar din CLI | GeoJSON-ul scraper-ului | `{ added, skipped }` pe sursă; deduplicare după `osmId` / `sourceId` |
 
 Mesaje de eroare returnate de server: `Neautentificat`, `Doar adminul poate face asta`, `Rating invalid`, `Loc inexistent`; planificate: `Ești prea departe de loc pentru check-in`, `Nu ești proprietarul acestui loc`, `Există deja o cerere în așteptare`, `Locul are deja un proprietar`.
 
-Servicii externe folosite de client: ArcGIS Online (harta de bază, prin `esriConfig.apiKey`) și Geolocation API al browserului (`navigator.geolocation`). Scraper-ul (rulat de echipă, nu de aplicație) folosește Overpass API și fișierele publice Overture Maps.
+Servicii externe folosite de client: ArcGIS Online (harta de bază `arcgis/light-gray`, doar când există cheia `VITE_ARCGIS_API_KEY`, setată prin `esriConfig.apiKey`; fără cheie, harta de bază este OpenStreetMap) și Geolocation API al browserului (`navigator.geolocation`). Scraper-ul (rulat de echipă, nu de aplicație) folosește Overpass API și fișierele publice Overture Maps.
 
 ## Structurarea interfețelor cu utilizatorul
 
-> Responsabil: **Rusu Andrei Alexandru** (layout, mockup; F1–F13) · versiune inițială, se detaliază după implementare. Subsecțiunea „Statistici": **Susai Florian** (D5, D10). Mockup-ul (D4): Florian și Andrei.
+> Responsabil: **Rusu Andrei Alexandru** (layout, mockup; F1–F13) · versiune inițială, se detaliază după implementare. Subsecțiunea „Statistici”: **Susai Florian** (D5, D10). Mockup-ul (D4): Florian și Andrei.
 
 Interfața este o singură pagină, cu vederi selectate din bara de sus (rutare pe hash):
 
 - **Harta** (`#/`) – vederea principală:
   - harta ArcGIS ocupă tot spațiul disponibil, centrată pe București; locurile sunt markere cu iconiță diferită pe tip; legenda tipurilor este afișată peste hartă;
-  - **bara laterală** (stânga): filtre pe tip de loc și praguri minime pe cele 5 criterii (aglomerație, prize, liniște, Wi-Fi, siguranța zonei), butonul „Cel mai apropiat loc" și lista rezultatelor (sortată după distanță dacă poziția e cunoscută, altfel după scorul general);
-  - **panoul de detalii** (dreapta), deschis la click pe un marker sau pe un element din listă: nume, tip, adresă, program, mediile pe fiecare criteriu, recenziile, butonul de favorit și formularul de recenzie;
-  - **panoul de autentificare** (colț dreapta-sus): login / înregistrare, numele utilizatorului și insigna „admin";
-  - **mod administrator**: click pe hartă pentru a alege poziția unui loc nou, formular cu atributele locului, editare și ștergere din panoul de detalii.
-- *(planificat)* **Check-in** (F12), în panoul de detalii: „N studenți aici acum" și cât de aglomerat e acum; butonul „Check-in aici" (activ doar pentru utilizatorii autentificați), cu alegerea opțională a aglomerării 1–5; după check-in, butonul „Check-out". Pe hartă, markerul locului primește o insignă cu numărul de studenți prezenți. Recenziile autorilor care au fost în loc au eticheta „Vizită confirmată".
-- *(planificat)* **Proprietar loc** (F13): legătura „Revendică locul" în panoul de detalii (formularul cererii); vederea „Locurile mele" (`#/locurile-mele`) cu formularul de editare (program, descriere, site, anunț, „închis temporar"), răspunsul la recenzii și statisticile locului; anunțul proprietarului apare în panoul de detalii.
+  - **bara laterală** (stânga): cardul „Unde înveți azi?” cu butonul „Folosește locația mea” (sau „alege un punct pe hartă”), care evidențiază „Cel mai apropiat loc potrivit”; filtre pe tip de loc și praguri minime pe cele 5 criterii (aglomerare, prize, liniște, Wi-Fi, siguranța zonei); lista rezultatelor (sortată după distanță dacă poziția e cunoscută, altfel după scorul general);
+  - **panoul de detalii** (dreapta), deschis la click pe un marker sau pe un element din listă: nume, tip, adresă, program, descriere, nota generală, mediile pe fiecare criteriu și distanța până la loc; *(planificat)* lista recenziilor (F4), butonul de favorit (F10) și formularul de recenzie (F5);
+  - **panoul de autentificare** (colț dreapta-sus): login / înregistrare, numele utilizatorului și insigna „admin”;
+  - *(planificat, F9)* **mod administrator**: click pe hartă pentru a alege poziția unui loc nou, formular cu atributele locului, editare și ștergere din panoul de detalii.
+- *(planificat)* **Check-in** (F12), în panoul de detalii: „N studenți aici acum” și cât de aglomerat e acum; butonul „Check-in aici” (activ doar pentru utilizatorii autentificați), cu alegerea opțională a aglomerării 1–5; după check-in, butonul „Check-out”. Pe hartă, markerul locului primește o insignă cu numărul de studenți prezenți. Recenziile autorilor care au fost în loc au eticheta „Vizită confirmată”.
+- *(planificat)* **Proprietar loc** (F13): legătura „Revendică locul” în panoul de detalii (formularul cererii); vederea „Locurile mele” (`#/locurile-mele`) cu formularul de editare (program, descriere, site, anunț, „închis temporar”), răspunsul la recenzii și statisticile locului; anunțul proprietarului apare în panoul de detalii.
 - *(planificat)* **Admin → Revendicări** (F13): lista cererilor în așteptare, cu aprobare / respingere și motiv.
 - *(planificat)* **Favorite** (`#/favorite`, F10): lista locurilor salvate, evidențiate și pe hartă.
 - **Statistici** (`#/statistici`) – dashboard-ul (vezi mai jos).
 
 ```plantuml
 @startsalt
-title Mockup - vederea Harta
+' D4 - Mockup: ecranul Harta (D4, Florian + Andrei). In app/src exista: bara de sus cu Harta / Statistici / autentificare,
+' panoul "Unde inveti azi?", filtrele, lista, harta cu simboluri pe tip si cardul de detalii cu mediile.
+' Elementele marcate (planificat) nu exista inca: lista de recenzii, favorite, formularul de recenzie (F4, F5, F10), check-in (F12), proprietar (F13).
+title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă în aplicație)
 {+
-  { <b>StudySpots București | [Harta] | [Statistici] | [Favorite] | [Locurile mele] | [Admin] | [Autentificare] }
+  { <b>StudySpot</b> București | <b>[Hartă]</b> | [Statistici] | . | . | [Intră în cont] }
   --
   {
     {+
-      <b>Filtre
-      Tip: | ^Toate^
-      Liniste min. | ^4^
-      Prize min. | ^4^
-      Wi-Fi min. | ^3^
-      [Cel mai apropiat loc]
+      <b>Unde înveți azi?
+      Găsește cel mai apropiat loc care respectă filtrele tale.
+      [Folosește locația mea]
+      sau alege un punct pe hartă
       --
-      <b>Rezultate
-      Biblioteca Centrala Universitara - 0.8 km
-      Cafenea X - 1.2 km
-      Coworking Y - 2.4 km
-    } | {
-      .
-      .                 HARTA ArcGIS
-      .        (markere pe tip de loc + pozitia mea)
-      .        (insigna pe marker: studenti aici acum)
-      .
-    } | {+
-      <b>Detalii loc
-      Adresa, program
-      Anunt proprietar: program prelungit in sesiune
-      Aglomeratie 3.8 | Prize 4.2
-      Liniste 4.5 | Wi-Fi 4.0
-      Siguranta 4.6
-      Acum: 3 studenti aici | aglomerare 2/5
-      [Check-in aici] | [Check-out]
-      [Favorit] | [Adauga recenzie]
-      --
-      <b>Recenzii
-      ana.m - Vizita confirmata - 4.6
-      Raspunsul proprietarului: Multumim!
-      --
-      Sunteti proprietarul? | [Revendica locul]
+      <b>Cel mai apropiat loc potrivit
+      Biblioteca Centrală Universitară
+      Bibliotecă · 450 m
     }
+    {+
+      <b>Filtre | . | [Resetează]
+      { (X) Toate | () Biblioteci | () Cafenele | () Coworking }
+      Aglomerare | {0 ======o-- 5} | ≥ 3
+      Prize | {0 ========o 5} | ≥ 4
+      Liniște | {0 ========o 5} | ≥ 4
+      Wi-Fi | {0 o-------- 5} | orice
+      Siguranța zonei | {0 o-------- 5} | orice
+    }
+    {+
+      <b>12 din 143 locuri | . | după distanță
+      {S
+        [B] Biblioteca Centrală Univ. | 4.3 | 450 m
+        [C] Cafenea Beans | 4.1 | 900 m
+        [W] Impact Hub | 4.3 | 1.4 km
+        [B] Biblioteca N. Bălcescu | 4.0 | 1.8 km
+      }
+    }
+  } | {
+    <&map-marker> HARTA (ArcGIS Maps SDK: basemap ArcGIS cu cheie API, altfel OpenStreetMap)
+    .
+    <&person> eu ...... linie până la ...... <&star> cel mai apropiat
+    .
+    (planificat) insigna pe marker: studenți aici acum
+    .
+    { <b>Legendă | [B] Bibliotecă | [C] Cafenea | [W] Coworking }
+  } | {+
+    <b>Biblioteca Centrală Universitară | [Închide]
+    Bibliotecă · Str. Boteanu 1
+    Program: Lu-Vi 08:00-20:00
+    la 450 m de tine | Cel mai aproape
+    --
+    General | 4.3 | (12 recenzii)
+    Aglomerare | 3.8
+    Prize | 4.0
+    Liniște | 4.8
+    Wi-Fi | 4.1
+    Siguranța zonei | 4.6
+    --
+    (planificat) [Favorit] | [Scrie o recenzie]
+    (planificat) Lista ultimelor recenzii, cu „Vizită confirmată”
+    --
+    <b>Recenzia ta (planificat, F5)
+    Aglomerare | (1) (2) (3) (X) (5)
+    Prize | (1) (2) (3) (4) (X)
+    Liniște | (1) (2) (3) (4) (X)
+    Wi-Fi | (1) (2) (3) (X) (5)
+    Siguranța zonei | (1) (2) (3) (4) (X)
+    "Comentariu (opțional)      "
+    [Anulează] | [Salvează recenzia]
+    --
+    <b>Acum (planificat, F12)
+    3 studenți aici acum | aglomerare 2/5
+    [Check-in aici] | [Check-out]
+    --
+    Anunț proprietar (planificat, F13): program prelungit în sesiune
+    Ești proprietarul? | [Revendică locul]
   }
 }
 @endsalt
 ```
+
+*Mockup-ul ecranului Hartă (D4), realizat împreună de Florian și Andrei; elementele marcate (planificat) nu există încă în aplicație.*
+
+```plantuml
+@startsalt
+' D4 - Mockup: pagina Statistici (D5). Implementata in app/src/dashboard/Dashboard.tsx.
+' Cifrele sunt cele ale datelor demonstrative (D6): 143 de locuri, 138 cu recenzii, 670 de recenzii, 45 de recenzori, media generala 3,32; (B) = biblioteca, (C) = cafenea, (W) = coworking.
+title Mockup - Dashboard (pagina Statistici)
+{+
+  { <b>StudySpot</b> București | [Hartă] | <b>[Statistici]</b> | . | . | [Intră în cont] }
+  --
+  { <b>Statistici | . | . | {+ (X) Date reale | () Date demonstrative } }
+  Cum arată locurile de învățat din București, după recenziile studenților. Note pe scala 1–5, unde 5 e cel mai bine.
+  {+ { (X) Toate | () Biblioteci | () Cafenele | () Coworking } | Criteriu ^General^ | Minim recenzii ^3^ }
+  {
+    {+ Locuri pe hartă | <b>143 | 138 cu recenzii } | {+ Recenzii | <b>670 | toate tipurile } | {+ Studenți care au scris recenzii | <b>45 } | {+ Media: General | <b>3.32 | media celor 5 criterii }
+  }
+  {+
+    <b>Top 10 locuri: General
+    doar locurile cu cel puțin 3 recenzii
+    Bucharest Hubb (W) | ████████████████████████████ 4.40
+    Beans & Dots (W) | ███████████████████████████ 4.37
+    Impact Hub (W) | ███████████████████████████ 4.33
+    Coworkpertativa Brezoianu (W) | ████████████████████████ 4.27
+    Biblioteca Dimitrie Bolintineanu (B) | ███████████████████████ 4.24
+    ... | ...
+    ... | ...
+    (grafic cu bare orizontale; culoarea barei = tipul locului: (B) bibliotecă, (C) cafenea, (W) coworking)
+    [Vezi ca tabel]
+  }
+  {
+    {+
+      <b>Media pe criteriu, pe tip de loc
+      (bare grupate: Biblioteci / Cafenele / Coworking)
+      Liniște | B ████████ 4.4 / C ████ 2.2 / W ███████ 3.8
+      Prize | B █████ 3.0 / C ████ 2.5 / W ████████ 4.3
+      ... | ...
+    } | {+
+      <b>Recenzii pe săptămână
+      grafic linie: o linie pe tip de loc,
+      tooltip la hover; ultima săptămână e în curs
+    }
+  }
+  {+
+    <b>Compară un loc cu media tipului său | Loc ^Alege un loc^
+    (bare: nota locului lângă media tipului, pe fiecare criteriu)
+  }
+  Actualizat: data și ora. Scorul general = media celor 5 criterii.
+  --
+  (planificat, D10) <b>Ocuparea pe ore</b> și <b>Cele mai pline locuri acum</b>, din check-in-uri
+}
+@endsalt
+```
+
+*Mockup-ul paginii Statistici (D4, D5), realizat împreună de Florian și Andrei, cu cifrele datelor demonstrative (143 de locuri, 670 de recenzii).*
+
+```plantuml
+@startsalt
+' D4 - Mockup: modul administrator (F9) - ecran PLANIFICAT, nu exista inca in aplicatie.
+' Adminul adauga un loc prin click pe harta, completeaza formularul, poate muta punctul si poate sterge locul sau o recenzie.
+' Backend-ul exista deja pentru locuri (places:create / update / remove, doar rol admin); stergerea recenziilor nu are inca o functie API.
+title Mockup - modul Administrator (PLANIFICAT, F9)
+{+
+  { <b>StudySpot</b> București | [Hartă] | [Statistici] | . | . | admin <&person> | [Ieși din cont] }
+  --
+  {
+    {+
+      <b>Mod admin (planificat)
+      (X) Adaugă loc: click pe hartă
+      () Mută un loc (trage punctul)
+      () Selectează pentru editare
+      --
+      <b>Loc nou
+      Nume | "Coworking Floreasca     "
+      Tip | ^Coworking^
+      Adresă | "Calea Floreasca 169     "
+      Program | "Lu-Vi 09:00-21:00       "
+      Descriere | "                        "
+      Coordonate | 44.4721, 26.1047 (din click)
+      [Anulează] | [Salvează]
+    }
+  } | {
+    <&map-marker> HARTA
+    .
+    <&plus> punct nou (se poate trage)
+    .
+    .
+  } | {+
+    <b>Recenzii - Cafenea X | [Închide]
+    {#
+      Utilizator | Dată | General | Acțiune
+      test_ana | 1 dec | 4.2 | [Șterge]
+      spam123 | 2 dec | 1.0 | [Șterge]
+    }
+    --
+    [Editează locul] | [Șterge locul]
+    Ștergerea locului șterge și recenziile și favoritele lui.
+    Doar utilizatorii cu rolul admin văd aceste butoane;
+    verificarea rolului se face pe server (requireAdmin).
+  }
+}
+@endsalt
+```
+
+*Mockup-ul modului administrator (D4, F9), realizat împreună de Florian și Andrei; ecran planificat, care nu există încă în aplicație.*
 
 ### Pagina Statistici (dashboard)
 
@@ -363,14 +505,14 @@ Pagina este în `app/src/dashboard/` (`Dashboard.tsx` – pagina, `charts.ts` �
 
 - **Filtre comune** pentru toată pagina: tipul de loc (toate / biblioteci / cafenele / coworking), criteriul (general sau unul din cele 5) și numărul minim de recenzii pe care trebuie să le aibă un loc ca să intre în clasament.
 - **Indicatori:** locuri pe hartă, recenzii, studenți care au scris recenzii, media pe criteriul ales.
-- **Top 10 locuri** pe criteriul ales (grafic cu bare orizontale; culoarea barei = tipul locului; butonul „Vezi ca tabel" arată aceleași date ca tabel, pentru accesibilitate).
+- **Top 10 locuri** pe criteriul ales (grafic cu bare orizontale; culoarea barei = tipul locului; butonul „Vezi ca tabel” arată aceleași date ca tabel, pentru accesibilitate).
 - **Media pe criteriu, pe tip de loc** (bare grupate): compară bibliotecile, cafenelele și spațiile de coworking pe fiecare criteriu.
 - **Recenzii pe săptămână** (grafic linie, o linie pe tip de loc, cu tooltip la hover); ultima săptămână este marcată ca fiind în curs.
 - **Compară un loc cu media tipului său** (bare): utilizatorul alege un loc și îi vede notele lângă media tipului.
-- **Date reale / Date demonstrative:** comutatorul din dreapta sus. Datele reale vin din `stats:dashboard`; datele demonstrative sunt locurile reale cu recenziile fictive D6, calculate în browser cu **aceeași funcție** (`computeStats`) ca pe server, deci cele două variante arată identic. Când baza de date nu are recenzii, pagina afișează „Încă nu există recenzii" și propune datele demonstrative.
+- **Date reale / Date demonstrative:** comutatorul din dreapta sus. Datele reale vin din `stats:dashboard`; datele demonstrative sunt locurile reale cu recenziile fictive D6, calculate în browser cu **aceeași funcție** (`computeStats`) ca pe server, deci cele două variante arată identic. Când baza de date nu are recenzii, pagina afișează „Încă nu există recenzii” și propune datele demonstrative.
 - Detalii de implementare: culorile tipurilor sunt aceleași ca pe hartă; graficele se desenează după `document.fonts.ready` (altfel etichetele lungi erau tăiate), iar numele lungi se scurtează după lățimea graficului; pe telefon (lățime de 390 px) graficele încap pe ecran.
 
-*(planificat, D10)* Două grafice noi din check-in-uri: **ocuparea pe ore** (check-in-uri pe oră a zilei și pe zi a săptămânii, „ore de vârf") și **cele mai pline locuri acum**; pentru proprietar, aceleași statistici filtrate pe locul lui (note în timp, check-in-uri pe ore), în „Locurile mele".
+*(planificat, D10)* Două grafice noi din check-in-uri: **ocuparea pe ore** (check-in-uri pe oră a zilei și pe zi a săptămânii, „ore de vârf”) și **cele mai pline locuri acum**; pentru proprietar, aceleași statistici filtrate pe locul lui (note în timp, check-in-uri pe ore), în „Locurile mele”.
 
 # 🔀 Cazuri de utilizare și funcționalități
 
@@ -380,10 +522,10 @@ Pagina este în `app/src/dashboard/` (`Dashboard.tsx` – pagina, `charts.ts` �
 
 | Categorie | Descriere | Drepturi principale |
 | --- | --- | --- |
-| Vizitator | Utilizator neautentificat | Vizualizare hartă și locuri, filtrare, cel mai apropiat loc, detalii și recenzii, ocuparea „acum", dashboard, înregistrare, autentificare |
-| Student | Utilizator autentificat (rol `student`) | Toate drepturile vizitatorului + adăugare recenzie cu rating pe criterii, gestionare favorite, check-in / check-out, cerere de revendicare a unui loc |
-| Proprietar loc | Student a cărui cerere de revendicare a fost aprobată (`places.ownerId`) | Toate drepturile studentului + editarea detaliilor locului propriu (program, descriere, site, anunț, „închis temporar"), răspuns la recenzii, statisticile locului propriu |
-| Administrator | Utilizator autentificat cu rol `admin` | Toate drepturile studentului + adăugare, mutare, editare și ștergere locuri pe hartă, moderare recenzii, aprobarea cererilor de proprietar, import locuri noi din scraper |
+| Vizitator | Utilizator neautentificat | Vizualizare hartă și locuri, filtrare, cel mai apropiat loc, detalii și recenzii, ocuparea „acum” *(planificat)*, dashboard, înregistrare, autentificare |
+| Student | Utilizator autentificat (rol `student`) | Toate drepturile vizitatorului + adăugare recenzie cu rating pe criterii, gestionare favorite, check-in / check-out *(planificat)*, cerere de revendicare a unui loc *(planificat)* |
+| Proprietar loc *(planificat)* | Student a cărui cerere de revendicare a fost aprobată (`places.ownerId`) | Toate drepturile studentului + editarea detaliilor locului propriu (program, descriere, site, anunț, „închis temporar”), răspuns la recenzii, statisticile locului propriu |
+| Administrator | Utilizator autentificat cu rol `admin` | Toate drepturile studentului + adăugare, mutare, editare și ștergere locuri pe hartă *(interfața: planificat, F9)*, moderare recenzii *(planificat)*, aprobarea cererilor de proprietar *(planificat)*, import locuri noi din scraper *(planificat)* |
 
 ## Cazuri de utilizare
 
@@ -403,21 +545,21 @@ rectangle "StudySpots Bucuresti" {
   usecase "Vizualizare locuri pe harta" as UC1
   usecase "Filtrare dupa tip si criterii" as UC2
   usecase "Gasire cel mai apropiat loc" as UC3
-  usecase "Consultare detalii loc\n(inclusiv ocuparea acum)" as UC4
+  usecase "Consultare detalii loc\n(ocuparea acum: planificat)" as UC4
   usecase "Vizualizare dashboard statistici" as UC5
-  usecase "Adaugare recenzie\n(rating pe 5 criterii)" as UC6
-  usecase "Gestionare favorite" as UC7
-  usecase "Check-in / check-out\nla un loc" as UC12
-  usecase "Revendicare loc\n(cerere de proprietar)" as UC13
-  usecase "Editare detalii loc propriu\n(program, descriere, anunt)" as UC14
-  usecase "Raspuns la recenzii" as UC15
-  usecase "Statistici loc propriu" as UC16
-  usecase "Adaugare loc pe harta" as UC8
-  usecase "Editare / mutare loc" as UC9
-  usecase "Stergere loc" as UC10
-  usecase "Moderare recenzii" as UC11
-  usecase "Aprobare / respingere\nrevendicari" as UC17
-  usecase "Import locuri noi\n(scraper, din consola)" as UC18
+  usecase "Adaugare recenzie\n(rating pe 5 criterii)" as UC6 #FFF3C4
+  usecase "Gestionare favorite" as UC7 #FFF3C4
+  usecase "Check-in / check-out\nla un loc" as UC12 #FFF3C4
+  usecase "Revendicare loc\n(cerere de proprietar)" as UC13 #FFF3C4
+  usecase "Editare detalii loc propriu\n(program, descriere, anunt)" as UC14 #FFF3C4
+  usecase "Raspuns la recenzii" as UC15 #FFF3C4
+  usecase "Statistici loc propriu" as UC16 #FFF3C4
+  usecase "Adaugare loc pe harta" as UC8 #FFF3C4
+  usecase "Editare / mutare loc" as UC9 #FFF3C4
+  usecase "Stergere loc" as UC10 #FFF3C4
+  usecase "Moderare recenzii\n(stergere recenzie)" as UC11 #FFF3C4
+  usecase "Aprobare / respingere\nrevendicari" as UC17 #FFF3C4
+  usecase "Import locuri noi\n(scraper, din consola)" as UC18 #FFF3C4
 }
 V --> UC0
 V --> UC1
@@ -442,38 +584,44 @@ UC12 ..> UC0 : «include»
 UC13 ..> UC0 : «include»
 UC6 ..> UC0 : «include»
 UC7 ..> UC0 : «include»
+legend right
+  Galben = planificat: interfata sau API-ul
+  nu exista inca in aplicatie
+endlegend
 @enduml
 ```
 
-Actorii sunt în relație de generalizare: studentul moștenește cazurile de utilizare ale vizitatorului, iar proprietarul și administratorul pe cele ale studentului. Cazurile care scriu date (recenzie, favorite, check-in, revendicare) includ («include») autentificarea; la fel toate cazurile proprietarului și ale administratorului, care cer cont. Proprietarul nu are drepturile administratorului: poate modifica doar locul lui și nu poate șterge recenzii. Importul de locuri din scraper se face din consolă (`npx convex run`), nu din interfață.
+Actorii sunt în relație de generalizare: studentul moștenește cazurile de utilizare ale vizitatorului, iar proprietarul și administratorul pe cele ale studentului. Cazurile studentului care scriu date (recenzie, favorite, check-in, revendicare) includ («include») autentificarea, așa cum arată diagrama. Cazurile proprietarului și ale administratorului cer și ele un cont, dar acest lucru rezultă din generalizarea față de student (cei doi moștenesc cazurile lui) și nu este desenat separat cu «include». Proprietarul nu are drepturile administratorului: poate modifica doar locul lui și nu poate șterge recenzii. Importul de locuri din scraper se face din consolă (`npx convex run`), nu din interfață.
 
 **Scenarii principale**
 
 | # | Actor | Scenariu |
 | --- | --- | --- |
-| S1 | Student | Deschide aplicația, permite accesul la locație, setează „liniște ≥ 4" și „prize ≥ 4" și găsește cea mai apropiată cafenea care respectă condițiile; vede distanța. |
+| S1 | Student | Deschide aplicația, permite accesul la locație, setează „liniște ≥ 4” și „prize ≥ 4” și găsește cea mai apropiată cafenea care respectă condițiile; vede distanța. |
 | S2 | Student | După ce a învățat la o bibliotecă, o selectează pe hartă și lasă o recenzie cu notă pe fiecare criteriu și un comentariu. Mediile locului se actualizează imediat. |
 | S3 | Student | Salvează câteva locuri preferate la favorite, ca să le regăsească rapid în pagina Favorite. |
 | S4 | Administrator | Adaugă un spațiu de coworking nou deschis: apasă pe locul de pe hartă și completează numele, tipul, adresa și programul. |
 | S5 | Administrator | Șterge o recenzie de tip spam de la un loc. |
 | S6 | Vizitator | Deschide dashboard-ul și compară cele mai liniștite locuri, fără să aibă cont. |
-| S7 | Student | Ajunge la o bibliotecă, face **check-in** și marchează că e „destul de liber" (4/5). Colegii văd pe hartă „3 studenți aici acum"; după 2 ore check-in-ul expiră singur. |
-| S8 | Proprietar loc | Managerul unei cafenele **revendică** locul; după aprobarea administratorului, actualizează programul, publică anunțul „deschis până la 23:00 în sesiune" și răspunde unei recenzii. |
+| S7 | Student | Ajunge la o bibliotecă, face **check-in** și marchează că e „destul de liber” (4/5). Colegii văd pe hartă „3 studenți aici acum”; după 2 ore check-in-ul expiră singur. |
+| S8 | Proprietar loc | Managerul unei cafenele **revendică** locul; după aprobarea administratorului, actualizează programul, publică anunțul „deschis până la 23:00 în sesiune” și răspunde unei recenzii. |
 | S9 | Administrator | Primește un fișier nou de la scraper, îl importă (`importData:places`) și verifică cererile de revendicare în așteptare. |
+
+Scenariile S2 (formularul de recenzie), S3 (favorite), S4 și S5 (modul admin, moderarea) au o parte din backend gata (`reviews:add`, `favorites:toggle`, `places:create|update|remove`), dar interfața lor este *(planificată)* (F5, F10, F9); pentru S5 lipsește și funcția API de ștergere a unei recenzii (`reviews:remove`, planificată). Scenariile S7–S9 sunt *(planificate)* în întregime.
 
 **Lista funcționalităților propuse**
 
 1. Înregistrare și autentificare cu username + parolă; roluri `student` / `admin`.
 2. Afișarea locurilor de învățat din București pe hartă, cu simbol diferit pe tip (bibliotecă / cafenea / coworking) și legendă.
-3. Panou de detalii pentru un loc: date generale, mediile pe cele 5 criterii, recenziile.
-4. Adăugarea unei recenzii cu rating 1–5 pe criteriile aglomerație, prize, liniște, Wi-Fi, siguranța zonei, plus comentariu; recalcularea automată a mediilor.
-5. Filtrarea locurilor după tip și praguri minime pe criterii (ex. „liniște ≥ 4 și prize ≥ 4").
-6. Găsirea celui mai apropiat loc de poziția utilizatorului (geolocalizare sau punct ales pe hartă), sortarea listei după distanță și ruta pe jos până la loc.
-7. Salvarea / eliminarea locurilor la favorite.
-8. Administrarea locurilor direct pe hartă (adăugare, mutare, editare, ștergere) și moderarea recenziilor.
+3. Panou de detalii pentru un loc: date generale, mediile pe cele 5 criterii; *(planificat)* lista recenziilor.
+4. Adăugarea unei recenzii cu rating 1–5 pe criteriile aglomerare, prize, liniște, Wi-Fi, siguranța zonei, plus comentariu; recalcularea automată a mediilor (API-ul `reviews:add` există; formularul din interfață este *(planificat)*, F5).
+5. Filtrarea locurilor după tip și praguri minime pe criterii (ex. „liniște ≥ 4 și prize ≥ 4”).
+6. Găsirea celui mai apropiat loc de poziția utilizatorului (geolocalizare sau punct ales pe hartă), sortarea listei după distanță și *(planificat)* ruta pe jos până la loc.
+7. Salvarea / eliminarea locurilor la favorite (API-ul `favorites:toggle` există; butonul și pagina Favorite sunt *(planificate)*, F10).
+8. *(planificat, F9)* Administrarea locurilor direct pe hartă (adăugare, mutare, editare, ștergere) și moderarea recenziilor (funcțiile `places:create|update|remove` există; ștergerea unei recenzii nu are încă o funcție API).
 9. Dashboard cu statistici despre locuri, ratinguri și recenzii.
 10. Importul locurilor reale din OpenStreetMap (GeoJSON) și generarea datelor de test.
-11. **Check-in / check-out** la un loc, verificat prin distanță; numărul de studenți prezenți acum, pe hartă și în detalii; eticheta „Vizită confirmată" pe recenzii.
+11. **Check-in / check-out** la un loc, verificat prin distanță; numărul de studenți prezenți acum, pe hartă și în detalii; eticheta „Vizită confirmată” pe recenzii.
 12. **Proprietar loc:** cerere de revendicare, aprobată de administrator; editarea locului propriu, anunțuri, răspunsuri la recenzii, statisticile locului.
 13. **Scraper** pentru locuri din surse deschise (OpenStreetMap, Overture Maps), cu deduplicare, în formatul GeoJSON existent.
 14. Ocuparea pe ore în dashboard, din check-in-uri.
@@ -489,25 +637,25 @@ Prioritate: **Mare** = obligatoriu pentru demo (MVP), **Medie** = important, **M
 | Auth | Roluri student / admin, verificare `requireAdmin` pe server, opțiunile de admin ascunse pentru studenți | B4, F8 | Dobrin David Marius, Rusu Andrei Alexandru | Mare |
 | Bază de date | Schema Convex (users, places, reviews, favorites), indecși, reguli de integritate, diagrama ER | B1 | Dobrin David Marius | Mare |
 | API | Funcții pentru locuri: listare, GeoJSON, filtrare, cel mai apropiat loc, CRUD admin | B5, B8, B9 | Dobrin David Marius | Mare |
-| API | Funcții pentru recenzii (validare 1–5, recalcularea mediilor, moderare) și favorite | B6, B7 | Dobrin David Marius | Mare |
+| API | Funcții pentru recenzii (validare 1–5, recalcularea mediilor; moderare *(planificat)*) și favorite | B6, B7 | Dobrin David Marius | Mare |
 | API | Testarea funcțiilor cu Postman | B12 | Dobrin David Marius | Medie |
 | Hartă | Inițializarea hărții ArcGIS centrată pe București, afișarea locurilor în `GraphicsLayer` | F1, F2 | Rusu Andrei Alexandru | Mare |
 | Hartă | Simboluri diferite pe tip de loc și legendă | F3 | Rusu Andrei Alexandru | Medie |
 | Hartă | Panou de detalii la click pe un loc, cu mediile pe fiecare criteriu | F4 | Rusu Andrei Alexandru | Mare |
 | Hartă | Filtre pe tip și criterii în bara laterală | F6 | Rusu Andrei Alexandru | Mare |
-| Hartă | Cel mai apropiat loc: geolocalizare, marker poziție, sortare după distanță, ruta pe jos | F7 | Rusu Andrei Alexandru | Mare |
-| Recenzii | Formular de recenzie în panoul de detalii (stele 1–5 pe 5 criterii) | F5 | Rusu Andrei Alexandru | Mare |
-| Favorite | Buton favorit și pagina Favorite | F10 | Rusu Andrei Alexandru | Medie |
-| Admin | Adăugare / mutare / editare / ștergere loc direct pe hartă, moderare recenzii | F9, B5, B6 | Rusu Andrei Alexandru, Dobrin David Marius | Mare |
+| Hartă | Cel mai apropiat loc: geolocalizare, marker poziție, sortare după distanță; ruta pe jos *(planificat)* | F7 | Rusu Andrei Alexandru | Mare |
+| Recenzii | Formular de recenzie în panoul de detalii (stele 1–5 pe 5 criterii) *(planificat)* | F5 | Rusu Andrei Alexandru | Mare |
+| Favorite | Buton favorit și pagina Favorite *(planificat)* | F10 | Rusu Andrei Alexandru | Medie |
+| Admin | Adăugare / mutare / editare / ștergere loc direct pe hartă, moderare recenzii *(planificat)* | F9, B5, B6 | Rusu Andrei Alexandru, Dobrin David Marius | Mare |
 | Interfață | Mesaje de eroare și de încărcare, aspect pe telefon | F11 | Rusu Andrei Alexandru | Medie |
 | Date | Extragerea locurilor reale din OpenStreetMap în GeoJSON și importul în Convex | D3, B11 | Susai Florian, Dobrin David Marius | Mare |
 | Date | Generarea și importul datelor de test (utilizatori, recenzii) | D6 | Susai Florian | Medie |
 | Dashboard | Query-ul de statistici (`stats:dashboard`) | B10 | Dobrin David Marius | Medie |
 | Dashboard | Pagina de statistici cu indicatori și grafice Chart.js | D5 | Susai Florian | Mare (element distinctiv) |
-| Check-in | API check-in / check-out cu verificarea distanței, expirare automată, contor pe loc | B13 | Dobrin David Marius | Medie |
-| Check-in | Butoanele de check-in / check-out, „N studenți aici acum", insigna pe marker, „Vizită confirmată" | F12 | Rusu Andrei Alexandru | Medie |
+| Check-in | API check-in / check-out cu verificarea distanței, expirare automată, contor pe loc, ștergerea istoricului | B13 | Dobrin David Marius | Medie |
+| Check-in | Butoanele de check-in / check-out, „N studenți aici acum”, insigna pe marker, „Vizită confirmată” | F12 | Rusu Andrei Alexandru | Medie |
 | Proprietar | Cereri de revendicare, aprobare de către admin, `requirePlaceManager`, editarea locului propriu, răspuns la recenzii | B14 | Dobrin David Marius | Medie |
-| Proprietar | „Revendică locul", „Locurile mele", lista de revendicări pentru admin | F13 | Rusu Andrei Alexandru | Medie |
+| Proprietar | „Revendică locul”, „Locurile mele”, lista de revendicări pentru admin | F13 | Rusu Andrei Alexandru | Medie |
 | Date | Scraper multi-sursă (OpenStreetMap + Overture Maps) în formatul GeoJSON existent, extinderea importului | D9 | Susai Florian | Medie |
 | Dashboard | Ocuparea pe ore din check-in-uri, statisticile locului pentru proprietar | D10 | Susai Florian | Mică |
 
@@ -517,7 +665,7 @@ Prioritate: **Mare** = obligatoriu pentru demo (MVP), **Medie** = important, **M
 
 Am modelat patru fluxuri. Toate corespund cazurilor de utilizare de mai sus și componentelor din arhitectură (interfața web cu harta ArcGIS, funcțiile Convex, baza de date). Culoarele (swimlanes) separă ce face utilizatorul de ce face sistemul (browser + server).
 
-**1. Adăugarea unei recenzii** (cazul „Adăugare recenzie", scenariul S2) – funcționalitatea centrală a aplicației: din ea rezultă mediile pe criterii folosite la filtrare, la afișarea detaliilor și în dashboard.
+**1. Adăugarea unei recenzii** (cazul „Adăugare recenzie”, scenariul S2; backend-ul `reviews:add` există, formularul din interfață este *(planificat)*, F5) – funcționalitatea centrală a aplicației: din ea rezultă mediile pe criterii folosite la filtrare, la afișarea detaliilor și în dashboard.
 
 ```plantuml
 @startuml
@@ -533,7 +681,7 @@ start
 if (Utilizator autentificat?) then (Da)
   repeat
     |Student|
-    :Completeaza ratingurile (aglomeratie, prize,\nliniste, Wi-Fi, siguranta) si comentariul;
+    :Completeaza ratingurile (aglomerare, prize,\nliniste, Wi-Fi, siguranta) si comentariul;
     :Trimite recenzia;
     |Sistem|
     :Valideaza datele pe server\n(rating intreg 1-5 pentru fiecare criteriu);
@@ -562,13 +710,13 @@ stop
 
 Ce surprinde diagrama:
 
-- **decizie de acces:** utilizatorul neautentificat primește mesajul „Neautentificat" și panoul de autentificare;
-- **repetare cu scenariu de eroare:** notele sunt validate pe server (întregi 1–5); la date invalide formularul rămâne completat și apare „Rating invalid", până la date valide;
-- **eroare de concurență:** dacă locul a fost șters între timp de administrator, apare „Loc inexistent";
+- **decizie de acces:** utilizatorul neautentificat primește mesajul „Neautentificat” și panoul de autentificare;
+- **repetare cu scenariu de eroare:** notele sunt validate pe server (întregi 1–5); la date invalide formularul rămâne completat și apare „Rating invalid”, până la date valide;
+- **eroare de concurență:** dacă locul a fost șters între timp de administrator, apare „Loc inexistent”;
 - **un singur rezultat per utilizator:** recenzia nouă o înlocuiește pe cea veche a aceluiași utilizator la același loc;
 - **activități paralele:** după salvare, panoul de detalii, markerul de pe hartă și dashboard-ul se actualizează în paralel, prin query-urile reactive Convex.
 
-**2. Găsirea celui mai apropiat loc** (cazurile „Cel mai apropiat loc" și „Filtrare", scenariul S1).
+**2. Găsirea celui mai apropiat loc** (cazurile „Cel mai apropiat loc” și „Filtrare”, scenariul S1).
 
 ```plantuml
 @startuml
@@ -611,12 +759,12 @@ stop
 
 Ce surprinde diagrama:
 
-- **scenariu alternativ:** dacă accesul la locație este refuzat, utilizatorul își alege poziția printr-un click pe hartă (așa cum funcționează aplicația acum: „sau alege un punct pe hartă"); dacă renunță, lista rămâne sortată după notă;
+- **scenariu alternativ:** dacă accesul la locație este refuzat, utilizatorul își alege poziția printr-un click pe hartă (așa cum funcționează aplicația acum: „sau alege un punct pe hartă”); dacă renunță, lista rămâne sortată după notă;
 - **filtrele active** (tip și note minime) se aplică înainte de calculul distanțelor;
 - **activități paralele:** sortarea listei și marcarea pe hartă a celui mai apropiat loc;
-- **scenariu „fără rezultate":** mesajul „Niciun loc nu se potrivește filtrelor" și butonul de resetare a filtrelor.
+- **scenariu „fără rezultate”:** mesajul „Niciun loc nu se potrivește filtrelor” și butonul de resetare a filtrelor.
 
-**3. Check-in la un loc** (cazul „Check-in / check-out", scenariul S7) – planificat: B13, F12.
+**3. Check-in la un loc** (cazul „Check-in / check-out”, scenariul S7) – planificat: B13, F12.
 
 ```plantuml
 @startuml
@@ -672,13 +820,13 @@ stop
 Ce surprinde diagrama:
 
 - **două condiții de acces:** autentificarea și permisiunea de localizare;
-- **verificarea spațială pe server:** distanța Haversine dintre poziția trimisă și loc trebuie să fie de cel mult 150 m; altfel „Ești prea departe de loc pentru check-in";
-- **regula „un singur check-in activ":** un check-in nou îl închide pe cel anterior;
+- **verificarea spațială pe server:** distanța Haversine dintre poziția trimisă și loc trebuie să fie de cel mult 150 m; altfel „Ești prea departe de loc pentru check-in”;
+- **regula „un singur check-in activ”:** un check-in nou îl închide pe cel anterior;
 - **confidențialitate:** se salvează doar locul, ora și distanța, nu coordonatele utilizatorului;
 - **două finaluri ale check-in-ului:** check-out manual sau expirarea automată după 2 ore (funcție programată);
 - **activități paralele:** numărul de studenți prezenți se actualizează pe hartă și în dashboard.
 
-**4. Revendicarea unui loc de către proprietar** (cazurile „Revendicare loc" și „Aprobare revendicări", scenariul S8) – planificat: B14, F13.
+**4. Revendicarea unui loc de către proprietar** (cazurile „Revendicare loc” și „Aprobare revendicări”, scenariul S8) – planificat: B14, F13.
 
 ```plantuml
 @startuml
@@ -736,7 +884,7 @@ Aplicația este o aplicație web scrisă integral în **TypeScript**: frontend R
 
 ## Generale
 
-- **ArcGIS Maps SDK for JavaScript** (`@arcgis/core` 5.x) – harta, straturile grafice, simbolurile, calculul distanțelor geodezice; harta de bază este servită de **ArcGIS Online**.
+- **ArcGIS Maps SDK for JavaScript** (`@arcgis/core` 5.x) – harta, straturile grafice, simbolurile, calculul distanțelor geodezice; harta de bază este ArcGIS Online (`arcgis/light-gray`, doar cu cheie API) sau OpenStreetMap (fără cheie).
 - **React 19 + TypeScript**, construit cu **Vite** – interfața cu utilizatorul.
 - **Convex** – bază de date în cloud, funcții server (query / mutation), funcții programate (scheduler / cron), actualizări în timp real prin WebSocket.
 - **Convex Auth** (`@convex-dev/auth`) – autentificare cu username + parolă și sesiuni.
@@ -747,13 +895,13 @@ Aplicația este o aplicație web scrisă integral în **TypeScript**: frontend R
 
 ## Specifice
 
-- Harta: `Map` + `MapView` din `@arcgis/core` (modulele `@arcgis/core/Map`, `@arcgis/core/views/MapView`), cu basemap ArcGIS și cheie configurată prin `esriConfig.apiKey`.
+- Harta: `Map` + `MapView` din `@arcgis/core` (modulele `@arcgis/core/Map`, `@arcgis/core/views/MapView`), cu basemap-ul `arcgis/light-gray` când există cheia `VITE_ARCGIS_API_KEY` (configurată prin `esriConfig.apiKey`), altfel cu basemap-ul `osm`.
 - Markerele locurilor: `GraphicsLayer` populat din rezultatul query-ului `places:filter`, câte un `Graphic` cu `Point` și `PictureMarkerSymbol` diferit pe tip; un al doilea `GraphicsLayer` pentru poziția utilizatorului.
 - Încadrarea rezultatelor pe hartă: geometrie `Multipoint` și `view.goTo()`.
-- Detaliile locului: panou React deschis la click pe hartă (`view.hitTest`) sau pe lista din bara laterală; recenziile se încarcă reactiv din `reviews:byPlace`.
+- Detaliile locului: panou React deschis la click pe hartă (`view.hitTest`) sau pe lista din bara laterală; *(planificat, F4)* recenziile se încarcă reactiv din `reviews:byPlace`.
 - Filtrarea: query-ul Convex `places:filter` (tip + praguri minime pe `avgRatings`), reapelat automat la schimbarea filtrelor.
-- Cel mai apropiat loc: `navigator.geolocation.getCurrentPosition` + `geodeticDistanceOperator` din `@arcgis/core/geometry/operators`; pe server, `places:nearest` cu formula Haversine (Convex nu are interogări geospațiale native).
-- Administrarea locurilor: click pe hartă pentru coordonate, formular pentru atribute, mutațiile `places:create|update|remove` cu verificarea rolului pe server.
+- Cel mai apropiat loc: `navigator.geolocation.getCurrentPosition` + `geodeticDistanceOperator` din `@arcgis/core/geometry/operators`; pe server, `places:nearest` cu formula Haversine (Convex nu oferă interogări geospațiale în baza de date însăși; există componenta separată `@convex-dev/geospatial`, pe care proiectul nu o folosește).
+- *(planificat, F9)* Administrarea locurilor: click pe hartă pentru coordonate, formular pentru atribute, mutațiile `places:create|update|remove` cu verificarea rolului pe server.
 - Stocarea utilizatorilor și a parolelor: Convex Auth (hash-ul parolei și token-ul JWT sunt gestionate de bibliotecă, nu de aplicație).
 - Recalcularea mediilor: în mutația `reviews:add`, în aceeași tranzacție cu salvarea recenziei.
 - Importul datelor: scriptul `scripts/osm-to-geojson.mjs` (Node.js) transformă rezultatul Overpass în GeoJSON, apoi `npx convex run importData:places` îl încarcă în tabela `places`; `scripts/generate-test-data.mjs` + `importData:testData` pentru recenziile de test.

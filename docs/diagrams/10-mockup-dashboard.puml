@@ -1,0 +1,48 @@
+@startsalt
+' D4 - Mockup: pagina Statistici (D5). Implementata in app/src/dashboard/Dashboard.tsx.
+' Cifrele sunt cele ale datelor demonstrative (D6): 143 de locuri, 138 cu recenzii, 670 de recenzii, 45 de recenzori, media generala 3,32; (B) = biblioteca, (C) = cafenea, (W) = coworking.
+title Mockup - Dashboard (pagina Statistici)
+{+
+  { <b>StudySpot</b> București | [Hartă] | <b>[Statistici]</b> | . | . | [Intră în cont] }
+  --
+  { <b>Statistici | . | . | {+ (X) Date reale | () Date demonstrative } }
+  Cum arată locurile de învățat din București, după recenziile studenților. Note pe scala 1–5, unde 5 e cel mai bine.
+  {+ { (X) Toate | () Biblioteci | () Cafenele | () Coworking } | Criteriu ^General^ | Minim recenzii ^3^ }
+  {
+    {+ Locuri pe hartă | <b>143 | 138 cu recenzii } | {+ Recenzii | <b>670 | toate tipurile } | {+ Studenți care au scris recenzii | <b>45 } | {+ Media: General | <b>3.32 | media celor 5 criterii }
+  }
+  {+
+    <b>Top 10 locuri: General
+    doar locurile cu cel puțin 3 recenzii
+    Bucharest Hubb (W) | ████████████████████████████ 4.40
+    Beans & Dots (W) | ███████████████████████████ 4.37
+    Impact Hub (W) | ███████████████████████████ 4.33
+    Coworkpertativa Brezoianu (W) | ████████████████████████ 4.27
+    Biblioteca Dimitrie Bolintineanu (B) | ███████████████████████ 4.24
+    ... | ...
+    ... | ...
+    (grafic cu bare orizontale; culoarea barei = tipul locului: (B) bibliotecă, (C) cafenea, (W) coworking)
+    [Vezi ca tabel]
+  }
+  {
+    {+
+      <b>Media pe criteriu, pe tip de loc
+      (bare grupate: Biblioteci / Cafenele / Coworking)
+      Liniște | B ████████ 4.4 / C ████ 2.2 / W ███████ 3.8
+      Prize | B █████ 3.0 / C ████ 2.5 / W ████████ 4.3
+      ... | ...
+    } | {+
+      <b>Recenzii pe săptămână
+      grafic linie: o linie pe tip de loc,
+      tooltip la hover; ultima săptămână e în curs
+    }
+  }
+  {+
+    <b>Compară un loc cu media tipului său | Loc ^Alege un loc^
+    (bare: nota locului lângă media tipului, pe fiecare criteriu)
+  }
+  Actualizat: data și ora. Scorul general = media celor 5 criterii.
+  --
+  (planificat, D10) <b>Ocuparea pe ore</b> și <b>Cele mai pline locuri acum</b>, din check-in-uri
+}
+@endsalt

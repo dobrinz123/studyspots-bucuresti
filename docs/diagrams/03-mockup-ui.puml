@@ -1,44 +1,79 @@
 @startsalt
-title Mockup - vederea Harta
+' D4 - Mockup: ecranul Harta (D4, Florian + Andrei). In app/src exista: bara de sus cu Harta / Statistici / autentificare,
+' panoul "Unde inveti azi?", filtrele, lista, harta cu simboluri pe tip si cardul de detalii cu mediile.
+' Elementele marcate (planificat) nu exista inca: lista de recenzii, favorite, formularul de recenzie (F4, F5, F10), check-in (F12), proprietar (F13).
+title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă în aplicație)
 {+
-  { <b>StudySpots București | [Harta] | [Statistici] | [Favorite] | [Locurile mele] | [Admin] | [Autentificare] }
+  { <b>StudySpot</b> București | <b>[Hartă]</b> | [Statistici] | . | . | [Intră în cont] }
   --
   {
     {+
-      <b>Filtre
-      Tip: | ^Toate^
-      Liniste min. | ^4^
-      Prize min. | ^4^
-      Wi-Fi min. | ^3^
-      [Cel mai apropiat loc]
+      <b>Unde înveți azi?
+      Găsește cel mai apropiat loc care respectă filtrele tale.
+      [Folosește locația mea]
+      sau alege un punct pe hartă
       --
-      <b>Rezultate
-      Biblioteca Centrala Universitara - 0.8 km
-      Cafenea X - 1.2 km
-      Coworking Y - 2.4 km
-    } | {
-      .
-      .                 HARTA ArcGIS
-      .        (markere pe tip de loc + pozitia mea)
-      .        (insigna pe marker: studenti aici acum)
-      .
-    } | {+
-      <b>Detalii loc
-      Adresa, program
-      Anunt proprietar: program prelungit in sesiune
-      Aglomeratie 3.8 | Prize 4.2
-      Liniste 4.5 | Wi-Fi 4.0
-      Siguranta 4.6
-      Acum: 3 studenti aici | aglomerare 2/5
-      [Check-in aici] | [Check-out]
-      [Favorit] | [Adauga recenzie]
-      --
-      <b>Recenzii
-      ana.m - Vizita confirmata - 4.6
-      Raspunsul proprietarului: Multumim!
-      --
-      Sunteti proprietarul? | [Revendica locul]
+      <b>Cel mai apropiat loc potrivit
+      Biblioteca Centrală Universitară
+      Bibliotecă · 450 m
     }
+    {+
+      <b>Filtre | . | [Resetează]
+      { (X) Toate | () Biblioteci | () Cafenele | () Coworking }
+      Aglomerare | {0 ======o-- 5} | ≥ 3
+      Prize | {0 ========o 5} | ≥ 4
+      Liniște | {0 ========o 5} | ≥ 4
+      Wi-Fi | {0 o-------- 5} | orice
+      Siguranța zonei | {0 o-------- 5} | orice
+    }
+    {+
+      <b>12 din 143 locuri | . | după distanță
+      {S
+        [B] Biblioteca Centrală Univ. | 4.3 | 450 m
+        [C] Cafenea Beans | 4.1 | 900 m
+        [W] Impact Hub | 4.3 | 1.4 km
+        [B] Biblioteca N. Bălcescu | 4.0 | 1.8 km
+      }
+    }
+  } | {
+    <&map-marker> HARTA (ArcGIS Maps SDK: basemap ArcGIS cu cheie API, altfel OpenStreetMap)
+    .
+    <&person> eu ...... linie până la ...... <&star> cel mai apropiat
+    .
+    (planificat) insigna pe marker: studenți aici acum
+    .
+    { <b>Legendă | [B] Bibliotecă | [C] Cafenea | [W] Coworking }
+  } | {+
+    <b>Biblioteca Centrală Universitară | [Închide]
+    Bibliotecă · Str. Boteanu 1
+    Program: Lu-Vi 08:00-20:00
+    la 450 m de tine | Cel mai aproape
+    --
+    General | 4.3 | (12 recenzii)
+    Aglomerare | 3.8
+    Prize | 4.0
+    Liniște | 4.8
+    Wi-Fi | 4.1
+    Siguranța zonei | 4.6
+    --
+    (planificat) [Favorit] | [Scrie o recenzie]
+    (planificat) Lista ultimelor recenzii, cu „Vizită confirmată”
+    --
+    <b>Recenzia ta (planificat, F5)
+    Aglomerare | (1) (2) (3) (X) (5)
+    Prize | (1) (2) (3) (4) (X)
+    Liniște | (1) (2) (3) (4) (X)
+    Wi-Fi | (1) (2) (3) (X) (5)
+    Siguranța zonei | (1) (2) (3) (4) (X)
+    "Comentariu (opțional)      "
+    [Anulează] | [Salvează recenzia]
+    --
+    <b>Acum (planificat, F12)
+    3 studenți aici acum | aglomerare 2/5
+    [Check-in aici] | [Check-out]
+    --
+    Anunț proprietar (planificat, F13): program prelungit în sesiune
+    Ești proprietarul? | [Revendică locul]
   }
 }
 @endsalt

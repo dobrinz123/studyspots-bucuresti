@@ -10,20 +10,24 @@
 | Rusu Andrei Alexandru | Frontend (React + ArcGIS) | F1–F13 |
 | Susai Florian | Documentație, date GIS, dashboard, testare | D1–D10 |
 
-Lista de task-uri a fost scrisă inițial pentru Angular și Flask + Postgres/Supabase (sau Firebase). Proiectul folosește **React + Vite** pentru frontend și **Convex** pentru backend, bază de date și autentificare, deci task-urile de mai jos sunt descrise în varianta folosită efectiv: de exemplu „Flask + Postgres" devine proiectul Convex, „bcrypt" devine hash-ul parolei făcut de Convex Auth, „PostGIS" devine formula Haversine în funcțiile Convex. Task-urile marcate **(nou)** corespund funcționalităților adăugate după prezentarea inițială: check-in, proprietar loc și scraper.
+Lista de task-uri a fost scrisă inițial pentru Angular și Flask + Postgres/Supabase (sau Firebase). Proiectul folosește **React + Vite** pentru frontend și **Convex** pentru backend, bază de date și autentificare, deci task-urile de mai jos sunt descrise în varianta folosită efectiv: de exemplu „Flask + Postgres” devine proiectul Convex, „bcrypt” devine hash-ul parolei făcut de Convex Auth, „PostGIS” devine formula Haversine în funcțiile Convex. Task-urile marcate **(nou)** corespund funcționalităților adăugate după prezentarea inițială: check-in, proprietar loc și scraper.
 
 # ✅ Planificarea activităților
+
+> Responsabil: **Susai Florian** (D1) · versiune detaliată
 
 **Etape**
 
 | Etapă | Obiectiv | Task-uri |
 | --- | --- | --- |
 | **L8** – Prezentare inițială | tema, documentația M0, Trello, GitHub, mockup | D1, D2, D4 |
-| **L10** – Setup | proiectul pornește cap-coadă: BD, backend, frontend cu harta și datele GIS | B1, B2, F1, F2, D3 |
-| **L11** – Implementare | conturi, roluri, API-urile principale, popup, recenzii, filtre, dashboard; scraper-ul | B3–B8, F3–F6, F8, D5, D9 (nou) |
-| **L12** – Integrare + testare | cel mai apropiat loc, mod admin, favorite, statistici, import, teste; check-in și proprietar loc | B9–B14, F7, F9–F13, D6, D7, D10 |
+| **L10** (11.12.2026) – Setup | proiectul pornește cap-coadă: BD, backend, frontend cu harta și datele GIS | B1, B2, F1, F2, D3 |
+| **L11** (18.12.2026) – Implementare | conturi, roluri, API-urile principale, popup, recenzii, filtre, dashboard; scraper-ul | B3–B8, F3–F6, F8, D5, D9 (nou) |
+| **L12** (08.01.2027) – Integrare + testare | cel mai apropiat loc, mod admin, favorite, statistici, import, teste; check-in și proprietar loc | B9–B14, F7, F9–F13, D6, D7, D10 |
 | **L13** – Rezervă | corectarea bug-urilor găsite la testare, publicarea aplicației | toată echipa |
-| **L14** – Final | demo complet, documentația finală cu ghid de utilizare | D8 + demo |
+| **L14** (19.01.2027) – Final | demo complet, documentația finală cu ghid de utilizare | D8 + demo |
+
+Datele sunt cele stabilite pentru prezentările de progres; pentru L8 și L13 nu este stabilită o dată în documentație.
 
 **Lista de task-uri** (starea la 9 decembrie 2026)
 
@@ -34,14 +38,14 @@ Lista de task-uri a fost scrisă inițial pentru Angular și Flask + Postgres/Su
 | B3 | Înregistrare + login cu username + parolă (Convex Auth, parola păstrată doar ca hash), sesiune cu token JWT | Dobrin David Marius | L11 | făcut |
 | B4 | Roluri student / admin: câmpul `role`, `requireAdmin` în toate funcțiile de admin, comanda `admin:makeAdmin` | Dobrin David Marius | L11 | făcut |
 | B5 | API locații: `places:list`, `places:listGeoJson` (listă GeoJSON), `places:get`; `places:create`, `places:update`, `places:remove` doar pentru admin | Dobrin David Marius | L11 | făcut |
-| B6 | API recenzii: 5 criterii (aglomerat, prize, liniște, Wi-Fi, siguranță), validare 1–5, media pe criterii recalculată în aceeași tranzacție, `reviews:byPlace`; editarea / ștergerea recenziei proprii și moderarea de către admin | Dobrin David Marius | L11 | parțial: lipsesc editarea, ștergerea și moderarea |
+| B6 | API recenzii: 5 criterii (aglomerare, prize, liniște, Wi-Fi, siguranță), validare 1–5, media pe criterii recalculată în aceeași tranzacție, `reviews:byPlace`; editarea / ștergerea recenziei proprii și moderarea de către admin | Dobrin David Marius | L11 | parțial: lipsesc editarea, ștergerea și moderarea |
 | B7 | API favorite: `favorites:toggle` (adaugă / șterge), `favorites:mine` (listă) | Dobrin David Marius | L11 | făcut |
 | B8 | API filtrare: `places:filter` după tipul locului și nota minimă pe fiecare criteriu | Dobrin David Marius | L11 | făcut |
 | B9 | API cel mai apropiat loc: `places:nearest(lat, lng)`, distanța Haversine, lista sortată | Dobrin David Marius | L12 | făcut (fără filtrele de note, vezi BUG-04) |
 | B10 | API statistici pentru dashboard: `stats:dashboard` (nr. recenzii, medii, top locuri) | Dobrin David Marius | L12 | făcut; extins de Florian cu formatul cerut de D5 |
 | B11 | Încărcarea datelor inițiale din GeoJSON în BD: `importData:places`, fără duplicate (după `osmId`) | Dobrin David Marius | L12 | făcut (scris de Florian, împreună cu D3) |
 | B12 | Testarea endpoint-urilor cu Postman (`/api/query`, `/api/mutation`), inclusiv cazurile de eroare | Dobrin David Marius | L12 | de făcut |
-| B13 | **(nou)** API check-in: `checkins:checkIn`, `checkOut`, `mine`, `stats`; distanța față de loc ≤ 150 m, un check-in activ per utilizator, expirare după 2 ore (funcție programată), contorul `places.checkInsNow`, `verifiedVisit` pe recenzii | Dobrin David Marius | L12 | planificat |
+| B13 | **(nou)** API check-in: `checkins:checkIn`, `checkOut`, `mine`, `clearHistory`, `stats`; distanța față de loc ≤ 150 m, un check-in activ per utilizator, expirare după 2 ore (funcție programată), contorul `places.checkInsNow`, `verifiedVisit` pe recenzii | Dobrin David Marius | L12 | planificat |
 | B14 | **(nou)** API proprietar loc: tabelul `ownerClaims`, `owners:requestClaim`, `decideClaim`, `revoke`, `myPlaces`; `requirePlaceManager`, `places:updateByOwner`, `reviews:reply` | Dobrin David Marius | L12 | planificat |
 | F1 | Setup frontend + ArcGIS (Vite + React), rutele: Hartă, Login, Favorite, Dashboard, Admin | Rusu Andrei Alexandru | L10 | parțial: Hartă și Statistici există; Favorite și Admin vin cu F9, F10 |
 | F2 | Harta Bucureștiului + locațiile din API (`GraphicsLayer`) | Rusu Andrei Alexandru | L10 | făcut |
@@ -54,8 +58,8 @@ Lista de task-uri a fost scrisă inițial pentru Angular și Flask + Postgres/Su
 | F9 | Mod admin: adăugare loc cu click pe hartă, editare, mutare, ștergere; moderarea recenziilor | Rusu Andrei Alexandru | L12 | de făcut |
 | F10 | Pagina Favorite | Rusu Andrei Alexandru | L12 | de făcut |
 | F11 | Mesaje de eroare / încărcare + aspect pe mobil | Rusu Andrei Alexandru | L12 | în lucru |
-| F12 | **(nou)** Check-in în interfață: butoanele Check-in / Check-out, aglomerarea „acum", „N studenți aici acum" în detalii și pe marker, eticheta „Vizită confirmată" | Rusu Andrei Alexandru | L12 | planificat |
-| F13 | **(nou)** Proprietar loc în interfață: „Revendică locul", vederea „Locurile mele" (editare, anunț, răspuns la recenzii, statistici), lista de revendicări pentru admin | Rusu Andrei Alexandru | L12–L13 | planificat |
+| F12 | **(nou)** Check-in în interfață: butoanele Check-in / Check-out, aglomerarea „acum”, „N studenți aici acum” în detalii și pe marker, eticheta „Vizită confirmată” | Rusu Andrei Alexandru | L12 | planificat |
+| F13 | **(nou)** Proprietar loc în interfață: „Revendică locul”, vederea „Locurile mele” (editare, anunț, răspuns la recenzii, statistici), lista de revendicări pentru admin | Rusu Andrei Alexandru | L12–L13 | planificat |
 | D1 | Documentația M0: temă, obiective, studiu de piață, use case, diagrama de activități, arhitectură (PlantUML), Gantt, riscuri | Susai Florian | L8 | făcut |
 | D2 | Board Trello + README în repository | Susai Florian | L8 | făcut; cardurile se actualizează după această listă |
 | D3 | Date GIS: biblioteci, cafenele și coworking din București din OpenStreetMap → GeoJSON (143 de locuri) | Susai Florian | L10 | făcut |
@@ -88,8 +92,8 @@ Culori: albastru = Dobrin, verde = Andrei, portocaliu = Florian, gri = toată ec
 
 **Regula: întâi pe scurt, apoi detaliat de cel care a implementat.**
 
-1. La planificare (sau când apare o funcționalitate nouă) se scrie o **versiune inițială**, scurtă: ce se va face, de ce, ce date și ce funcții sunt implicate. Secțiunea are marcajul „versiune inițială"; textul despre funcționalitățile care nu există încă are marcajul *(planificat)*.
-2. După ce termină task-ul, **cel care l-a implementat** rescrie secțiunea detaliat, în aceeași pagină și în același format (titluri, tabele, diagrame PlantUML), și schimbă marcajul în „versiune detaliată". De exemplu, la baza de date: secțiunea „Structurarea datelor" descrie acum pe scurt tabelele `checkIns` și `ownerClaims`; după B13 și B14, Dobrin o completează cu ce a implementat efectiv.
+1. La planificare (sau când apare o funcționalitate nouă) se scrie o **versiune inițială**, scurtă: ce se va face, de ce, ce date și ce funcții sunt implicate. Secțiunea are marcajul „versiune inițială”; textul despre funcționalitățile care nu există încă are marcajul *(planificat)*.
+2. După ce termină task-ul, **cel care l-a implementat** rescrie secțiunea detaliat, în aceeași pagină și în același format (titluri, tabele, diagrame PlantUML), și schimbă marcajul în „versiune detaliată”. De exemplu, la baza de date: secțiunea „Structurarea datelor” descrie acum pe scurt tabelele `checkIns` și `ownerClaims`; după B13 și B14, Dobrin o completează cu ce a implementat efectiv.
 3. Versiunea detaliată conține:
    - ce s-a făcut efectiv și diferențele față de plan, cu motivul lor;
    - fișierele, tabelele și funcțiile implicate (ex. `app/convex/reviews.ts`, `reviews:add`);
@@ -128,22 +132,23 @@ Scor = probabilitate (1–5) × impact (1–5). Riscurile cu scor ≥ 12 sunt ur
 | ID | Risc | Probabilitate | Impact | Scor | Măsuri de contracarare | Responsabil |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | R1 | Proiectul nu este gata la timp (multe task-uri în L11–L12, vacanța de iarnă la mijloc, funcționalități noi) | 3 | 5 | **15** | MVP întâi (autentificare, hartă, detalii, recenzii, filtre, cel mai apropiat loc, mod admin, dashboard); check-in, proprietar loc și scraper au prioritate medie și se fac după MVP; task-uri mici în Trello, verificate la fiecare laborator; L13 rezervată | Susai Florian |
-| R2 | Frontend-ul și dashboard-ul așteaptă după API (B5–B14) | 4 | 3 | **12** | Formatul fiecărei funcții stabilit dinainte (secțiunea „Structurarea interfețelor aplicațiilor"); frontend-ul și dashboard-ul se dezvoltă pe date de test până e gata API-ul | Dobrin David Marius |
+| R18 | Cerința din barem de **minim 2 funcționalități GIS avansate** (una la nivel de interfață și una la nivel de logică; 2 puncte) nu este acoperită la timp: în aplicație există acum doar „cel mai apropiat loc” (distanța geodezică, partea de logică); editarea locurilor pe hartă (F9) și ruta pe jos (F7) nu sunt implementate | 3 | 5 | **15** | F9 (adăugare, mutare și ștergere de loc pe hartă; funcțiile `places:create`, `places:update` și `places:remove` sunt deja gata) are prioritate față de F10, F12 și F13; F7 (ruta) se face doar dacă rămâne timp; cu cadrul didactic se confirmă ce funcții contează ca avansate (calculul distanțelor combinat cu filtre, editarea pe hartă); starea F9 / F7 se verifică la fiecare laborator; vezi și R6 | Rusu Andrei Alexandru, Susai Florian |
+| R2 | Frontend-ul și dashboard-ul așteaptă după API (B5–B14) | 4 | 3 | **12** | Formatul fiecărei funcții stabilit dinainte (secțiunea „Structurarea interfețelor aplicațiilor”); frontend-ul și dashboard-ul se dezvoltă pe date de test până e gata API-ul | Dobrin David Marius |
 | R3 | Prea puține recenzii și check-in-uri, deci filtrele și dashboard-ul nu arată nimic relevant | 4 | 3 | **12** | Date de test (D6, D10); echipa și colegii lasă recenzii și fac check-in în locurile pe care le folosesc | Susai Florian |
 | R4 | Tehnologie nouă pentru echipă (Convex, Convex Auth, ArcGIS SDK) | 3 | 4 | **12** | Prototip mic în L10 (hartă + o funcție Convex), documentația și exemplele oficiale, lucru în pereche la integrare | Dobrin David Marius, Rusu Andrei Alexandru |
 | R14 | Termenii surselor de date pentru scraper: Google Maps interzice scraping-ul, stocarea conținutului Places și afișarea pe o hartă non-Google | 3 | 4 | **12** | Doar surse cu licență deschisă (OpenStreetMap – ODbL, Overture Maps – CDLA / Apache 2.0); Google nu se folosește; atribuirea surselor în GeoJSON, în aplicație și în README | Susai Florian |
-| R5 | Convex nu este în lista de tehnologii din laborator (Firebase / Flask + Supabase), iar alegerea poate fi contestată la punctajul „Backend + BD" | 2 | 5 | 10 | Alegerea se confirmă cu cadrul didactic; accesul la date este grupat în funcțiile din `app/convex/`, deci se poate înlocui dacă e nevoie | Dobrin David Marius |
+| R5 | Convex nu este în lista de tehnologii din laborator (Firebase / Flask + Supabase), iar alegerea poate fi contestată la punctajul „Backend + BD” | 2 | 5 | 10 | Alegerea se confirmă cu cadrul didactic; accesul la date este grupat în funcțiile din `app/convex/`, deci se poate înlocui dacă e nevoie | Dobrin David Marius |
 | R6 | Editarea locurilor direct pe hartă este complexă | 3 | 3 | 9 | Etapizare: întâi adăugarea prin click + formular, apoi editarea, mutarea și ștergerea | Rusu Andrei Alexandru |
 | R8 | Date OpenStreetMap incomplete sau greșite (adrese lipsă, librării etichetate ca biblioteci, puține spații de coworking) | 4 | 2 | 8 | Reguli de curățare în D3; scraper-ul (D9) completează din Overture Maps; administratorul și proprietarii corectează locurile din aplicație | Susai Florian |
 | R9 | Un membru al echipei devine indisponibil (examene, boală) | 2 | 4 | 8 | Task-uri documentate în Trello și în documentație; redistribuirea lor; cod revizuit de încă un membru | toți |
-| R16 | Datele de localizare ale utilizatorilor (confidențialitate) | 2 | 4 | 8 | La check-in nu se salvează coordonatele utilizatorului, doar locul, ora și distanța; public se afișează doar numărul de studenți; utilizatorul își poate șterge istoricul | Dobrin David Marius |
+| R16 | Datele de localizare ale utilizatorilor (confidențialitate) | 2 | 4 | 8 | La check-in nu se salvează coordonatele utilizatorului, doar locul, ora și distanța; public se afișează doar numărul de studenți; utilizatorul își poate șterge istoricul (`checkins:clearHistory`, planificat în B13) | Dobrin David Marius |
 | R7 | Autentificarea nu funcționează după publicare (configurarea Convex Auth pe domeniul final) | 2 | 3 | 6 | Testare timpurie pe adresa publicată (L13); variabilele de mediu documentate în README | Dobrin David Marius |
 | R10 | Geolocalizarea este refuzată sau imprecisă | 3 | 2 | 6 | Mesaj de eroare clar; poziția se poate alege pe hartă; check-in-ul acceptă o toleranță de 150 m | Rusu Andrei Alexandru |
 | R11 | Limitele serviciilor gratuite (Convex, ArcGIS Online, servere Overpass aglomerate) | 2 | 3 | 6 | Datele GeoJSON salvate în repository, nu cerute la fiecare rulare; mai multe servere Overpass cu reîncercare; monitorizarea consumului Convex | Dobrin David Marius |
 | R12 | Conflicte în repository (cod sau documentație modificate în paralel) | 2 | 3 | 6 | Branch-uri pe funcționalitate și pull request cu review; fiecare editează doar secțiunile lui din documentație | toți |
-| R15 | Check-in-uri false (poziție GPS simulată) sau repetate | 3 | 2 | 6 | Verificarea distanței pe server; un singur check-in activ per utilizator; check-in-ul nu modifică notele, doar numărul de prezenți și eticheta „Vizită confirmată" | Dobrin David Marius |
+| R15 | Check-in-uri false (poziție GPS simulată) sau repetate | 3 | 2 | 6 | Verificarea distanței pe server; un singur check-in activ per utilizator; check-in-ul nu modifică notele, doar numărul de prezenți și eticheta „Vizită confirmată” | Dobrin David Marius |
 | R17 | Cereri de proprietar false sau proprietari care își manipulează locul | 2 | 3 | 6 | Aprobare manuală de administrator, cu dovadă; proprietarul nu poate șterge sau modifica recenzii; administratorul poate revoca dreptul | Dobrin David Marius, Rusu Andrei Alexandru |
-| R13 | Recenzii false sau spam | 2 | 2 | 4 | O recenzie per utilizator per loc, doar pentru conturi; eticheta „Vizită confirmată"; moderare de către administrator | Dobrin David Marius |
+| R13 | Recenzii false sau spam | 2 | 2 | 4 | O recenzie per utilizator per loc, doar pentru conturi; eticheta „Vizită confirmată”; moderare de către administrator | Dobrin David Marius |
 
 **Matricea de evaluare a riscurilor** (în fiecare celulă, riscurile cu acea probabilitate și acel impact)
 
@@ -151,8 +156,8 @@ Scor = probabilitate (1–5) × impact (1–5). Riscurile cu scor ≥ 12 sunt ur
 | --- | :---: | :---: | :---: | :---: | :---: |
 | **5 – aproape sigur** | | | | | |
 | **4 – probabil** | | R8 | R2, R3 | | |
-| **3 – posibil** | | R10, R15 | R6 | R4, R14 | R1 |
+| **3 – posibil** | | R10, R15 | R6 | R4, R14 | R1, R18 |
 | **2 – puțin probabil** | | R13 | R7, R11, R12, R17 | R9, R16 | R5 |
 | **1 – rar** | | | | | |
 
-Zona critică (scor ≥ 12): R1, R2, R3, R4, R14. Pentru acestea, măsurile încep imediat, nu când apare problema.
+Zona critică (scor ≥ 12): R1, R18, R2, R3, R4, R14. Pentru acestea, măsurile încep imediat, nu când apare problema.

@@ -12,7 +12,7 @@ component "Geolocation API\n(browser)" as GEO
 component "Logica aplicatiei / API\n(functii Convex: query / mutation)" as API
 component "Autentificare si roluri\n(Convex Auth)" as AUTH
 component "Functii programate\n(Convex scheduler / cron:\nexpirarea check-in-urilor)" as CRON
-cloud "ArcGIS Online\nbasemap" as GIS
+cloud "Basemap: ArcGIS Online\n(cu cheie API) sau\nOpenStreetMap (fara cheie)" as GIS
 database "Baza de date Convex\nusers, places, reviews, favorites,\ncheckIns, ownerClaims" as DB
 file "GeoJSON\nstudy-places.geojson" as GJ
 component "Scraper locatii (D9)\nscripts Node.js" as SCR

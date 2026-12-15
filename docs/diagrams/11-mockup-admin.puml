@@ -1,0 +1,45 @@
+@startsalt
+' D4 - Mockup: modul administrator (F9) - ecran PLANIFICAT, nu exista inca in aplicatie.
+' Adminul adauga un loc prin click pe harta, completeaza formularul, poate muta punctul si poate sterge locul sau o recenzie.
+' Backend-ul exista deja pentru locuri (places:create / update / remove, doar rol admin); stergerea recenziilor nu are inca o functie API.
+title Mockup - modul Administrator (PLANIFICAT, F9)
+{+
+  { <b>StudySpot</b> București | [Hartă] | [Statistici] | . | . | admin <&person> | [Ieși din cont] }
+  --
+  {
+    {+
+      <b>Mod admin (planificat)
+      (X) Adaugă loc: click pe hartă
+      () Mută un loc (trage punctul)
+      () Selectează pentru editare
+      --
+      <b>Loc nou
+      Nume | "Coworking Floreasca     "
+      Tip | ^Coworking^
+      Adresă | "Calea Floreasca 169     "
+      Program | "Lu-Vi 09:00-21:00       "
+      Descriere | "                        "
+      Coordonate | 44.4721, 26.1047 (din click)
+      [Anulează] | [Salvează]
+    }
+  } | {
+    <&map-marker> HARTA
+    .
+    <&plus> punct nou (se poate trage)
+    .
+    .
+  } | {+
+    <b>Recenzii - Cafenea X | [Închide]
+    {#
+      Utilizator | Dată | General | Acțiune
+      test_ana | 1 dec | 4.2 | [Șterge]
+      spam123 | 2 dec | 1.0 | [Șterge]
+    }
+    --
+    [Editează locul] | [Șterge locul]
+    Ștergerea locului șterge și recenziile și favoritele lui.
+    Doar utilizatorii cu rolul admin văd aceste butoane;
+    verificarea rolului se face pe server (requireAdmin).
+  }
+}
+@endsalt
