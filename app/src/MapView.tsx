@@ -9,7 +9,7 @@ import Point from "@arcgis/core/geometry/Point";
 import Multipoint from "@arcgis/core/geometry/Multipoint";
 import PictureMarkerSymbol from "@arcgis/core/symbols/PictureMarkerSymbol";
 import type Polyline from "@arcgis/core/geometry/Polyline";
-import { BASEMAP } from "./arcgisConfig";
+import { BASEMAP, hasApiKey } from "./arcgisConfig";
 import { iconPaths } from "./iconPaths";
 import { placeTypes, type LatLng, type Place, type PlaceType } from "./placeMeta";
 
@@ -84,7 +84,7 @@ export default function MapView(props: Props) {
     const overlayLayer = new GraphicsLayer({ title: "Pozitia mea" });
     const view = new ArcView({
       container: div.current!,
-      map: new Map({ basemap: BASEMAP, layers: apiKey ? [osmAttributionLayer(), overlayLayer, placesLayer] : [overlayLayer, placesLayer] }),
+      map: new Map({ basemap: BASEMAP, layers: hasApiKey ? [osmAttributionLayer(), overlayLayer, placesLayer] : [overlayLayer, placesLayer] }),
       center: [26.1025, 44.4368], // Bucuresti
       zoom: 13,
       popupEnabled: false, // detaliile apar in cardul de detalii
