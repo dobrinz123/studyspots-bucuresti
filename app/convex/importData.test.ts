@@ -103,6 +103,31 @@ describe("importData:testData / clearTestData", () => {
     expect(st.busiestNow).toEqual([]);
   }, 60_000);
 
+  it("importul in felii (part/from/limit si testDataChunked) da acelasi rezultat ca importul intr-o singura tranzactie", { timeout: 120_000 }, async () => {
+    const t = setup();
+    await t.mutation(internal.importData.places, {});
+    const users = await t.mutation(internal.importData.testData, { part: "users" });
+    expect(users.reviews).toBe(0);
+    expect(users.checkIns).toBe(0);
+    const r1 = await t.mutation(internal.importData.testData, { part: "reviews", from: 0, limit: 300 });
+    const r2 = await t.mutation(internal.importData.testData, { part: "reviews", from: 300, limit: 10_000 });
+    expect(r1.reviews).toBe(300);
+    expect(r1.checkIns).toBe(0);
+    expect(r1.reviews + r2.reviews).toBe(testFile.reviews.length);
+    // restul (check-in-uri) in felii, prin actiune; recenziile deja importate nu se dubleaza
+    const total = await t.action(internal.importData.testDataChunked, {});
+    expect(total.reviews).toBe(0);
+    expect(total.checkIns).toBe(testFile.checkIns.length);
+    expect(total.users).toBe(testFile.users.length);
+    const again = await t.mutation(internal.importData.testData, {});
+    expect(again.reviews).toBe(0);
+    expect(again.checkIns).toBe(0);
+    await t.run(async (ctx) => {
+      expect(await ctx.db.query("reviews").collect()).toHaveLength(testFile.reviews.length);
+      expect(await ctx.db.query("checkIns").collect()).toHaveLength(testFile.checkIns.length);
+    });
+  });
+
   it("importa datele de test si le sterge cu tot cu check-in-uri", { timeout: 60_000 }, async () => {
     const t = setup();
     await t.mutation(internal.importData.places, {});

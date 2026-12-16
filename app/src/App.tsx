@@ -348,6 +348,7 @@ export default function App() {
 
       {mapMounted && (
         <main className="layout" hidden={!showMap}>
+          <h1 className="visually-hidden">Harta locurilor de învățat din București</h1>
           <Sidebar
             filters={filters}
             onFiltersChange={setFilters}

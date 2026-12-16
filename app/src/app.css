@@ -1580,6 +1580,11 @@ input[type="range"]::-moz-range-thumb {
   font-size: 13px;
 }
 
+.account-checkin .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .switch-row {
   display: flex;
   align-items: flex-start;

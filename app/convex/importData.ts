@@ -15,7 +15,9 @@
 // La `tsc -b` modulul ajunge in proiectul aplicatiei prin _generated/api.d.ts; declaratia pentru *.geojson trebuie sa-l urmeze.
 // oxlint-disable-next-line typescript/triple-slash-reference
 /// <reference path="./geojson.d.ts" />
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { v } from "convex/values";
+import { internalAction, internalMutation, type MutationCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { fail } from "./errors";
 import geo from "../public/data/study-places.geojson" with { type: "json" };
@@ -137,9 +139,17 @@ export const places = internalMutation({
   },
 });
 
+// `part`, `from`, `limit` (optionale) proceseaza doar o felie din fisier: o singura tranzactie cu ~2700 de scrieri poate
+// depasi limita serverului ("too many system operations"), iar `testDataChunked` o ruleaza in felii. Fara argumente = tot.
 export const testData = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { part: v.optional(v.union(v.literal("users"), v.literal("reviews"), v.literal("checkIns"))), from: v.optional(v.number()), limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const slice = <T,>(part: "reviews" | "checkIns", all: T[]): T[] => {
+      if (args.part !== undefined && args.part !== part) return [];
+      if (args.part === undefined) return all;
+      const from = Math.max(0, Math.floor(args.from ?? 0));
+      return all.slice(from, from + Math.max(1, Math.floor(args.limit ?? all.length)));
+    };
     // 0. validare completa INAINTE de orice scriere: nimic nu se insereaza daca fisierul are o problema
     const usernames = new Set(testFile.users.map((u) => u.username));
     testFile.reviews.forEach((r, i) => {
@@ -184,7 +194,7 @@ export const testData = internalMutation({
     const touched = new Set<Id<"places">>();
     let added = 0;
     let missingPlace = 0;
-    for (const r of testFile.reviews) {
+    for (const r of slice("reviews", testFile.reviews)) {
       if (!placeIds.has(r.placeOsmId)) {
         const place = await ctx.db
           .query("places")
@@ -209,14 +219,15 @@ export const testData = internalMutation({
     }
 
     for (const placeId of touched) await recompute(ctx, placeId);
-    if (missingPlace > 0 && added === 0) {
+    if (missingPlace > 0 && added === 0 && args.part !== "checkIns") {
       fail("Locurile nu sunt în baza de date. Rulați întâi: npx convex run importData:places");
     }
 
     // 3. check-in-urile (toate incheiate: checkInsNow nu se schimba); cheia de idempotenta = (utilizator, loc, createdAt)
     let checkInsAdded = 0;
     let checkInsWithoutPlace = 0;
-    for (const c of testFile.checkIns as { username: string; placeOsmId: string; createdAt: number; endedAt: number; crowdNow?: number; auto: boolean; distanceM: number }[]) {
+    type FileCheckIn = { username: string; placeOsmId: string; createdAt: number; endedAt: number; crowdNow?: number; auto: boolean; distanceM: number };
+    for (const c of slice<FileCheckIn>("checkIns", testFile.checkIns as FileCheckIn[])) {
       if (!placeIds.has(c.placeOsmId)) {
         const place = await ctx.db.query("places").withIndex("by_osmId", (q) => q.eq("osmId", c.placeOsmId)).first();
         placeIds.set(c.placeOsmId, place?._id ?? null);
@@ -293,5 +304,30 @@ export const clearTestData = internalMutation({
     }
     for (const placeId of touched) await recompute(ctx, placeId);
     return { users, reviews, checkIns, placesUpdated: touched.size };
+  },
+});
+
+type TestDataResult = { users: number; reviews: number; placesUpdated: number; reviewsWithoutPlace: number; checkIns: number; checkInsWithoutPlace: number };
+
+// Aceleasi date ca `testData`, dar in felii de cate 250 (fiecare in tranzactia ei): `npx convex run importData:testDataChunked`.
+// Idempotent, ca `testData`. Se foloseste cand importul intr-o singura tranzactie depaseste limita serverului.
+export const testDataChunked = internalAction({
+  args: {},
+  handler: async (ctx): Promise<{ users: number; reviews: number; checkIns: number; reviewsWithoutPlace: number; checkInsWithoutPlace: number }> => {
+    const CHUNK = 250;
+    const total = { users: 0, reviews: 0, checkIns: 0, reviewsWithoutPlace: 0, checkInsWithoutPlace: 0 };
+    const first: TestDataResult = await ctx.runMutation(internal.importData.testData, { part: "users" });
+    total.users = first.users;
+    for (let from = 0; from < testFile.reviews.length; from += CHUNK) {
+      const r: TestDataResult = await ctx.runMutation(internal.importData.testData, { part: "reviews", from, limit: CHUNK });
+      total.reviews += r.reviews;
+      total.reviewsWithoutPlace += r.reviewsWithoutPlace;
+    }
+    for (let from = 0; from < testFile.checkIns.length; from += CHUNK) {
+      const r: TestDataResult = await ctx.runMutation(internal.importData.testData, { part: "checkIns", from, limit: CHUNK });
+      total.checkIns += r.checkIns;
+      total.checkInsWithoutPlace += r.checkInsWithoutPlace;
+    }
+    return total;
   },
 });

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import { Icon, TypeIcon } from "./icons";
@@ -41,6 +42,20 @@ export default function PlaceDetails({
   const type = placeTypes[place.type];
   const score = overallScore(place);
 
+  // Escape inchide panoul, dar nu cand focusul e in bara de sus (meniul contului are propriul Escape),
+  // intr-un camp de formular (textul scris nu se pierde) sau cand e deschisa o fereastra de confirmare.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest(".topbar, input, textarea, select, [contenteditable='true']")) return;
+      if (document.querySelector("[aria-modal='true']")) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <article className="details" style={{ "--type-color": type.color } as React.CSSProperties}>
       <header className="details-header">
@@ -71,7 +86,7 @@ export default function PlaceDetails({
           <div className="announcement">
             <ExtraIcon name="megaphone" size={16} />
             <div>
-              <strong>Anunțul proprietarului</strong>
+              <strong>{place.ownerId ? "Anunțul proprietarului" : "Anunț"}</strong>
               <p>{place.announcement}</p>
             </div>
           </div>
