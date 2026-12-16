@@ -308,30 +308,9 @@
   justify-content: space-between;
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--surface-alt);
-}
-
-.auth-tabs button {
-  border: none;
-  background: transparent;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.auth-tabs button.on {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
+.auth-popover h3 {
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .auth-popover .error {
