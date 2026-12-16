@@ -5,8 +5,11 @@ import { setupUsernamePassword } from "@convex-dev/auth/methods/username-passwor
 const auth = setupConvexAuth({ component: components.auth });
 export const { signOut, refreshSession, isAuthenticated } = auth;
 
-// Cont cu username + parola (parola se pastreaza doar ca hash, in componenta de parole Convex Auth).
-export const { signUpWithUsernamePassword, signInWithUsernamePassword, changePassword } = setupUsernamePassword(auth, {
-  component: components.authPassword,
-  usernameComponent: components.authUsername,
-}).attachUserCallbacks({ createUser: internal.users.createUser });
+// Cont = username + parola (hash-ul parolei e gestionat de Convex Auth, nu de aplicatie).
+export const { signUpWithUsernamePassword, signInWithUsernamePassword, changePassword } = setupUsernamePassword(
+  auth,
+  {
+    component: components.authPassword,
+    usernameComponent: components.authUsername,
+  },
+).attachUserCallbacks({ createUser: internal.users.createUser });

@@ -1,0 +1,44 @@
+@startuml
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam LegendBackgroundColor white
+skinparam LegendBorderColor white
+
+!define X() <#FFFF40>　
+!define O() <#FFFFFF>　
+
+legend
+| Task | Responsabil | L7 | L8 | L10 | L11 | L12 | L13 |
+| T1 Repo, Trello, Docmost | Dobrin David Marius | X() | O() | O() | O() | O() | O() |
+| T2 Init Vite + Convex | Dobrin David Marius | X() | O() | O() | O() | O() | O() |
+| T3 Schema BD | Dobrin David Marius | X() | X() | O() | O() | O() | O() |
+| T4 Autentificare | Dobrin David Marius | O() | X() | O() | O() | O() | O() |
+| T5 Roluri | Dobrin David Marius | O() | X() | O() | O() | O() | O() |
+| T6 API listare locuri | Dobrin David Marius | O() | X() | X() | O() | O() | O() |
+| T7 API CRUD locuri | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
+| T8 API recenzii | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
+| T9 API filtrare / nearest | Dobrin David Marius | O() | O() | X() | O() | O() | O() |
+| T10 API favorite | Dobrin David Marius | O() | O() | O() | X() | O() | O() |
+| T11 Mod admin pe harta | Dobrin David Marius | O() | O() | O() | X() | X() | O() |
+| T12 Init harta ArcGIS | Rusu Andrei Alexandru | X() | X() | O() | O() | O() | O() |
+| T13 Locuri pe harta | Rusu Andrei Alexandru | O() | X() | O() | O() | O() | O() |
+| T14 Legenda | Rusu Andrei Alexandru | O() | X() | O() | O() | O() | O() |
+| T15 Panou detalii | Rusu Andrei Alexandru | O() | O() | X() | O() | O() | O() |
+| T16 Filtre | Rusu Andrei Alexandru | O() | O() | X() | O() | O() | O() |
+| T17 Cel mai apropiat loc | Rusu Andrei Alexandru | O() | O() | X() | X() | O() | O() |
+| T18 Formular recenzie | Rusu Andrei Alexandru | O() | O() | O() | X() | O() | O() |
+| T19 Favorite UI | Rusu Andrei Alexandru | O() | O() | O() | X() | X() | O() |
+| T20 OSM -> GeoJSON | Susai Florian | O() | X() | O() | O() | O() | O() |
+| T21 Import GeoJSON | Susai Florian | O() | X() | X() | O() | O() | O() |
+| T22 Date de test | Susai Florian | O() | O() | X() | O() | O() | O() |
+| T23 Query statistici | Susai Florian | O() | O() | X() | X() | O() | O() |
+| T24 Dashboard grafice | Susai Florian | O() | O() | O() | X() | O() | O() |
+| T25 Moderare recenzii | Susai Florian | O() | O() | O() | O() | X() | O() |
+| T26 Testare API | Susai Florian | O() | O() | O() | O() | X() | O() |
+| T27 Integrare, deploy, prezentare | Toata echipa | O() | O() | O() | O() | X() | X() |
+endlegend
+
+@enduml

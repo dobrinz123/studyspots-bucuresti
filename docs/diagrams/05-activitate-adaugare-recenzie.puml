@@ -1,0 +1,38 @@
+@startuml
+title Adaugarea unei recenzii
+|Student|
+start
+:Selecteaza un loc pe harta sau din lista;
+|Sistem|
+:Afiseaza panoul de detalii\n(medii pe criterii, recenzii);
+|Student|
+:Apasa "Adauga recenzie";
+|Sistem|
+if (Utilizator autentificat?) then (Da)
+  repeat
+    |Student|
+    :Completeaza ratingurile (aglomeratie, prize,\nliniste, Wi-Fi, siguranta) si comentariul;
+    :Trimite recenzia;
+    |Sistem|
+    :Valideaza datele pe server\n(rating intreg 1-5 pentru fiecare criteriu);
+    backward :Afiseaza mesajul "Rating invalid"\nsi pastreaza datele completate;
+  repeat while (Date valide?) is (Nu) not (Da)
+  if (Locul mai exista?) then (Da)
+    :Salveaza sau inlocuieste recenzia utilizatorului\npentru acest loc;
+    :Recalculeaza avgRatings si reviewCount\n(in aceeasi tranzactie);
+    fork
+      :Actualizeaza panoul de detalii\nsi markerul de pe harta (timp real);
+    fork again
+      :Actualizeaza statisticile din dashboard;
+    end fork
+    |Student|
+    :Vede recenzia si noile medii;
+  else (Nu)
+    |Sistem|
+    :Afiseaza mesajul "Loc inexistent";
+  endif
+else (Nu)
+  :Afiseaza mesajul "Neautentificat"\nsi deschide panoul de autentificare;
+endif
+stop
+@enduml
