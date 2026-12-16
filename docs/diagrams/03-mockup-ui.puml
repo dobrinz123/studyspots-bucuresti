@@ -1,10 +1,10 @@
 @startsalt
 ' D4 - Mockup: ecranul Harta (D4, Florian + Andrei). In app/src exista: bara de sus cu Harta / Statistici / autentificare,
 ' panoul "Unde inveti azi?", filtrele, lista, harta cu simboluri pe tip si cardul de detalii cu mediile.
-' Elementele marcate (planificat) nu exista inca: lista de recenzii, favorite, formularul de recenzie (F4, F5, F10), check-in (F12), proprietar (F13).
-title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă în aplicație)
+' Versiunea finala: recenzii (F5), favorite (F10), check-in (F12), proprietar (F13), propunere de modificare, traseu (F7).
+title Mockup - vederea Hartă (versiunea finală)
 {+
-  { <b>StudySpot</b> București | <b>[Hartă]</b> | [Statistici] | . | . | [Intră în cont] }
+  { <b>StudySpot</b> București | <b>[Hartă]</b> | [Statistici] | [Favorite] | [Contul meu] | . | [Intră în cont] }
   --
   {
     {+
@@ -27,7 +27,7 @@ title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă
       Siguranța zonei | {0 o-------- 5} | orice
     }
     {+
-      <b>12 din 156 locuri | . | după distanță
+      <b>12 din 197 locuri | . | după distanță
       {S
         [B] Biblioteca Centrală Univ. | 4.3 | 450 m
         [C] Cafenea Beans | 4.1 | 900 m
@@ -40,7 +40,7 @@ title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă
     .
     <&person> eu ...... linie până la ...... <&star> cel mai apropiat
     .
-    (planificat) insigna pe marker: studenți aici acum
+    insigna pe marker: studenți aici acum; pin gri = închis definitiv
     .
     { <b>Legendă | [B] Bibliotecă | [C] Cafenea | [W] Coworking }
   } | {+
@@ -56,10 +56,10 @@ title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă
     Wi-Fi | 4.1
     Siguranța zonei | 4.6
     --
-    (planificat) [Favorit] | [Scrie o recenzie]
-    (planificat) Lista ultimelor recenzii, cu „Vizită confirmată”
+    [Favorit] | [Propune o modificare] | [Traseu]
+    Lista recenziilor, cu „Vizită confirmată” și răspunsul proprietarului
     --
-    <b>Recenzia ta (planificat, F5)
+    <b>Recenzia ta (F5)
     Aglomerare | (1) (2) (3) (X) (5)
     Prize | (1) (2) (3) (4) (X)
     Liniște | (1) (2) (3) (4) (X)
@@ -68,11 +68,11 @@ title Mockup - vederea Hartă (elementele marcate (planificat) nu există încă
     "Comentariu (opțional)      "
     [Anulează] | [Salvează recenzia]
     --
-    <b>Acum (planificat, F12)
+    <b>Acum (F12)
     3 studenți aici acum | aglomerare 2/5
     [Check-in aici] | [Check-out]
     --
-    Anunț proprietar (planificat, F13): program prelungit în sesiune
+    Anunț proprietar (F13): program prelungit în sesiune
     Ești proprietarul? | [Revendică locul]
   }
 }

@@ -57,4 +57,4 @@ Schimbă `baseUrl` în mediu (sau `--env-var baseUrl=https://<deployment>.convex
 - aserțiuni: 211 trecute, 0 picate
 - durată: ~4,6 s
 
-Observații despre comportament (nu sunt bug-uri): la sign-in cu utilizator inexistent răspunsul este `USER_NOT_FOUND` (nu `INVALID_CREDENTIALS`); `stats:place` din contract nu există încă în `stats.ts`, deci nu e testat.
+Observații despre comportament (nu sunt bug-uri): la sign-in cu utilizator inexistent răspunsul este `USER_NOT_FOUND` (nu `INVALID_CREDENTIALS`); `stats:place` (statisticile locului pentru proprietar) e acoperit de testele vitest din `convex/stats.test.ts`, nu de această colecție.

@@ -6,30 +6,36 @@ skinparam componentStyle rectangle
 
 actor "Utilizator\n(Vizitator / Student /\nProprietar loc / Administrator)" as U
 component "Interfata web\n(React + TypeScript)" as UI
-component "Harta\n(ArcGIS Maps SDK for JavaScript)" as MAP
+component "Harta\n(ArcGIS Maps SDK for JavaScript:\nmarkere, pin nou / mutat, traseu)" as MAP
 component "Dashboard statistici\n(Chart.js)" as DASH
-component "Geolocation API\n(browser)" as GEO
-component "Logica aplicatiei / API\n(functii Convex: query / mutation)" as API
-component "Autentificare si roluri\n(Convex Auth)" as AUTH
-component "Functii programate\n(Convex scheduler / cron:\nexpirarea check-in-urilor)" as CRON
+component "Geolocation API (browser)\ncel mai apropiat loc, check-in,\ncheck-in automat (watchPosition)" as GEO
+component "Logica aplicatiei / API\n(functii Convex: query / mutation)\nvalidare + ConvexError" as API
+component "Autentificare si roluri\n(Convex Auth: username + parola)" as AUTH
+component "Functii programate\n(scheduler: expirarea check-in-ului;\ncron la 10 minute: curatare;\nstergerea in loturi a copiilor unui loc)" as CRON
 cloud "Basemap: ArcGIS Online\n(cu cheie API) sau\nOpenStreetMap (fara cheie)" as GIS
-database "Baza de date Convex\nusers, places, reviews, favorites,\ncheckIns, ownerClaims" as DB
-file "GeoJSON\nstudy-places.geojson" as GJ
-component "Scraper locatii (D9)\nscripts Node.js" as SCR
+cloud "Serviciul de rutare ArcGIS\n(traseu pe jos / cu masina,\ncere cheie API)" as RTE
+database "Baza de date Convex\nusers, places, reviews, favorites,\ncheckIns, ownerClaims,\nplaceEditRequests" as DB
+file "GeoJSON\nstudy-places.geojson\n(197 de locuri)" as GJ
+component "Scraper multi-sursa (D9)\nscripts/scrape-places.mjs (Node.js)\nnormalizare, deduplicare, curatoriere" as SCR
+file "overture-curation.json\n(excluderi, corecturi)\noverture-review.json (de verificat)" as CUR
+component "importData:places\n(functie interna, din consola)" as IMP
 cloud "OpenStreetMap\n(Overpass API)" as OSM
-cloud "Overture Maps\nPlaces" as OVT
+cloud "Overture Maps Places\n(GeoParquet pe S3, citit cu DuckDB)" as OVT
 
 U --> UI
 UI --> MAP
 UI --> DASH
-UI --> GEO : pozitia utilizatorului\n(cel mai apropiat loc, check-in)
+UI --> GEO : pozitia ramane in browser;\nserverul primeste lat/lng doar pentru\nverificarea distantei si nu o salveaza
 MAP --> GIS : afisare harta
+MAP --> RTE : traseu
 UI --> API : WebSocket (query-uri reactive)
 API --> AUTH : verificare sesiune / rol /\nproprietar loc
 API --> DB : citire / scriere date
-CRON --> DB : expira check-in-urile
+CRON --> DB : inchide check-in-urile expirate,\nsterge copiii locurilor sterse
 SCR --> OSM : locuri (ODbL)
-SCR --> OVT : locuri (CDLA / Apache 2.0)
-SCR --> GJ : acelasi format GeoJSON
-GJ --> API : import (importData:places)
+SCR --> OVT : locuri (CDLA-Permissive-2.0, tema places)
+CUR --> SCR : curatoriere manuala
+SCR --> GJ : acelasi format GeoJSON,\n+ source / sourceId
+GJ --> IMP : import fara duplicate\n(osmId / sourceId)
+IMP --> DB
 @enduml

@@ -7,6 +7,7 @@ entity "users" as users {
   --
   role : "student" | "admin"
   testUsername : string
+  autoCheckIn : boolean
 }
 entity "places" as places {
   *_id : Id(places) <<PK>>
@@ -16,18 +17,19 @@ entity "places" as places {
   *address : string
   *lat : number
   *lng : number
-  description : string
-  openingHours : string
-  avgRatings : object (5 medii)
-  reviewCount : number
+  *description : string
+  *openingHours : string
+  *avgRatings : object (5 medii)
+  *reviewCount : number
   osmId : string
-  source : string (planificat)
-  sourceId : string (planificat)
-  ownerId : Id(users) <<FK>> (planificat)
-  website : string (planificat)
-  announcement : string (planificat)
-  temporarilyClosed : boolean (planificat)
-  checkInsNow : number (planificat)
+  source : "osm" | "overture" | "manual" | "admin"
+  sourceId : string
+  website : string
+  ownerId : Id(users) <<FK>>
+  announcement : string
+  temporarilyClosed : boolean
+  permanentlyClosed : boolean
+  checkInsNow : number
 }
 entity "reviews" as reviews {
   *_id : Id(reviews) <<PK>>
@@ -39,30 +41,32 @@ entity "reviews" as reviews {
   *ratings.quietness : 1..5
   *ratings.wifi : 1..5
   *ratings.safety : 1..5
-  comment : string
-  createdAt : number
-  verifiedVisit : boolean (planificat)
-  ownerReply : string (planificat)
-  ownerReplyAt : number (planificat)
+  *comment : string
+  *createdAt : number
+  verifiedVisit : boolean
+  ownerReply : string
+  ownerReplyAt : number
 }
 entity "favorites" as favorites {
   *_id : Id(favorites) <<PK>>
   --
   *userId : Id(users) <<FK>>
   *placeId : Id(places) <<FK>>
-  createdAt : number
+  *createdAt : number
 }
-entity "checkIns (planificat)" as checkIns {
+entity "checkIns" as checkIns {
   *_id : Id(checkIns) <<PK>>
   --
   *userId : Id(users) <<FK>>
   *placeId : Id(places) <<FK>>
   *createdAt : number
-  *expiresAt : number
+  *expiresAt : number (createdAt + 2 h)
+  endedAt : number (lipsa = activ)
   crowdNow : 1..5
-  distanceM : number
+  *distanceM : number
+  *auto : boolean
 }
-entity "ownerClaims (planificat)" as ownerClaims {
+entity "ownerClaims" as ownerClaims {
   *_id : Id(ownerClaims) <<PK>>
   --
   *userId : Id(users) <<FK>>
@@ -74,6 +78,20 @@ entity "ownerClaims (planificat)" as ownerClaims {
   decidedAt : number
   reason : string
 }
+entity "placeEditRequests" as editRequests {
+  *_id : Id(placeEditRequests) <<PK>>
+  --
+  *userId : Id(users) <<FK>>
+  *placeId : Id(places) <<FK>>
+  *changes : object (doar campurile propuse)
+  *message : string
+  *status : "pending" | "approved" | "rejected"
+  *createdAt : number
+  decidedBy : Id(users) <<FK>>
+  decidedAt : number
+  reason : string
+  before : valorile vechi, la aprobare
+}
 users ||--o{ reviews
 places ||--o{ reviews
 users ||--o{ favorites
@@ -82,5 +100,7 @@ users ||--o{ checkIns
 places ||--o{ checkIns
 users ||--o{ ownerClaims
 places ||--o{ ownerClaims
+users ||--o{ editRequests
+places ||--o{ editRequests
 users |o--o{ places : ownerId
 @enduml

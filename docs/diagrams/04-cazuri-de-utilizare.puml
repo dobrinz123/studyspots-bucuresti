@@ -12,22 +12,26 @@ rectangle "StudySpots Bucuresti" {
   usecase "Inregistrare / autentificare" as UC0
   usecase "Vizualizare locuri pe harta" as UC1
   usecase "Filtrare dupa tip si criterii" as UC2
-  usecase "Gasire cel mai apropiat loc" as UC3
-  usecase "Consultare detalii loc\n(ocuparea acum: planificat)" as UC4
-  usecase "Vizualizare dashboard statistici" as UC5
-  usecase "Adaugare recenzie\n(rating pe 5 criterii)" as UC6 #FFF3C4
-  usecase "Gestionare favorite" as UC7 #FFF3C4
-  usecase "Check-in / check-out\nla un loc" as UC12 #FFF3C4
-  usecase "Revendicare loc\n(cerere de proprietar)" as UC13 #FFF3C4
-  usecase "Editare detalii loc propriu\n(program, descriere, anunt)" as UC14 #FFF3C4
-  usecase "Raspuns la recenzii" as UC15 #FFF3C4
-  usecase "Statistici loc propriu" as UC16 #FFF3C4
-  usecase "Adaugare loc pe harta" as UC8 #FFF3C4
-  usecase "Editare / mutare loc" as UC9 #FFF3C4
-  usecase "Stergere loc" as UC10 #FFF3C4
-  usecase "Moderare recenzii\n(stergere recenzie)" as UC11 #FFF3C4
-  usecase "Aprobare / respingere\nrevendicari" as UC17 #FFF3C4
-  usecase "Import locuri noi\n(scraper, din consola)" as UC18 #FFF3C4
+  usecase "Gasire cel mai apropiat loc\n(si traseu pe jos / cu masina)" as UC3
+  usecase "Consultare detalii loc\n(inclusiv ocuparea acum)" as UC4
+  usecase "Vizualizare dashboard statistici\n(inclusiv check-in-uri)" as UC5
+  usecase "Adaugare / editare / stergere\nrecenzie (rating pe 5 criterii)" as UC6
+  usecase "Gestionare favorite" as UC7
+  usecase "Check-in / check-out\nmanual (la <= 150 m)" as UC12
+  usecase "Check-in automat (optional)\n~2 min la <= 75 m: check-in,\nla > 200 m: check-out" as UC19
+  usecase "Propunere de modificare a unui loc\n(nume, adresa, pozitie, program ...)" as UC20
+  usecase "Revendicare loc\n(cerere de proprietar)" as UC13
+  usecase "Editare detalii loc propriu\n(program, descriere, site, anunt,\ninchis temporar)" as UC14
+  usecase "Raspuns la recenzii" as UC15
+  usecase "Statistici loc propriu" as UC16
+  usecase "Adaugare loc pe harta" as UC8
+  usecase "Editare / mutare loc" as UC9
+  usecase "Stergere loc" as UC10
+  usecase "Moderare recenzii\n(stergere recenzie)" as UC11
+  usecase "Aprobare / respingere\nrevendicari" as UC17
+  usecase "Aprobare / respingere\ncereri de modificare" as UC21
+  usecase "Revocare proprietar" as UC22
+  usecase "Import locuri noi\n(scraper, din consola)" as UC18
 }
 V --> UC0
 V --> UC1
@@ -38,6 +42,8 @@ V --> UC5
 S --> UC6
 S --> UC7
 S --> UC12
+S --> UC19
+S --> UC20
 S --> UC13
 P --> UC14
 P --> UC15
@@ -47,13 +53,14 @@ A --> UC9
 A --> UC10
 A --> UC11
 A --> UC17
+A --> UC21
+A --> UC22
 A --> UC18
 UC12 ..> UC0 : «include»
+UC19 ..> UC12 : «extend»
+UC20 ..> UC0 : «include»
 UC13 ..> UC0 : «include»
 UC6 ..> UC0 : «include»
 UC7 ..> UC0 : «include»
-legend right
-  Galben = planificat: interfata sau API-ul
-  nu exista inca in aplicatie
-endlegend
+UC21 ..> UC20 : «include»
 @enduml

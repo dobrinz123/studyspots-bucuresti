@@ -1,0 +1,51 @@
+@startuml
+title Check-in automat (optional, F12)
+|Student|
+start
+:Activeaza "Check-in automat"\ndin meniul contului (users:setAutoCheckIn);
+|Browser|
+:Porneste urmarirea pozitiei\n(navigator.geolocation.watchPosition)\nsi reevaluarea la 15 secunde;
+note right
+  Pozitia ramane in browser;
+  serverul primeste lat/lng doar la
+  check-in si nu le salveaza
+end note
+repeat
+  |Browser|
+  if (Are un check-in activ?) then (Da)
+    if (Distanta pana la locul activ > 200 m?) then (Da)
+      :Cere checkins:checkOut\n(check-out automat);
+      |Sistem|
+      :Seteaza endedAt, scade checkInsNow;
+    else (Nu)
+      :Nu face nimic;
+    endif
+  else (Nu)
+    :Cauta cel mai apropiat loc deschis\n(fara cele inchise definitiv / temporar);
+    if (Distanta <= 75 m si nu e locul\ndupa un check-out manual?) then (Da)
+      if (A stat >= 2 minute langa acelasi loc?) then (Da)
+        :Cere checkins:checkIn(auto = true);
+        |Sistem|
+        if (Server: distanta <= 150 m,\nloc deschis?) then (Da)
+          :Salveaza check-in-ul (auto = true),\ncreste checkInsNow, programeaza expirarea;
+        else (Nu)
+          :Refuza; clientul reincearca\nabia dupa alte 2 minute;
+        endif
+      else (Nu)
+        :Tine minte locul si momentul sosirii;
+      endif
+    else (Nu)
+      :Uita locul candidat;
+    endif
+  endif
+repeat while (Check-in automat activ?) is (Da) not (Nu)
+|Student|
+:Dezactiveaza optiunea (sau iese din cont):\nurmarirea pozitiei se opreste;
+stop
+note right
+  Dupa un check-out MANUAL, aplicatia nu mai
+  face check-in automat la acel loc pana cand
+  utilizatorul se departeaza la > 200 m.
+  Check-in-ul expira oricum dupa 2 h.
+end note
+@enduml

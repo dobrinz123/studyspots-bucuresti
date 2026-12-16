@@ -1,45 +1,38 @@
 @startsalt
-' D4 - Mockup: modul administrator (F9) - ecran PLANIFICAT, nu exista inca in aplicatie.
-' Adminul adauga un loc prin click pe harta, completeaza formularul, poate muta punctul si poate sterge locul sau o recenzie.
-' Backend-ul exista deja pentru locuri (places:create / update / remove, doar rol admin); stergerea recenziilor nu are inca o functie API.
-title Mockup - modul Administrator (PLANIFICAT, F9)
+' D4 - Mockup: pagina Administrare (F9, F13), implementata in app/src/admin/. Doar utilizatorii cu rolul admin o vad.
+' Filele: Cereri de modificare (implicita), Revendicari, Recenzii, Locuri. Cu "Adaugă loc" / "Mută" / "Editează" se trece pe harta (click pe harta, pin fantoma).
+title Mockup - pagina Administrare (rol admin, versiunea finală)
 {+
-  { <b>StudySpot</b> București | [Hartă] | [Statistici] | . | . | admin <&person> | [Ieși din cont] }
+  { <b>StudySpot</b> București | [Hartă] | [Statistici] | [Favorite] | [Contul meu] | . | admin <&person> | [Ieși din cont] }
   --
-  {
-    {+
-      <b>Mod admin (planificat)
-      (X) Adaugă loc: click pe hartă
-      () Mută un loc (trage punctul)
-      () Selectează pentru editare
-      --
-      <b>Loc nou
-      Nume | "Coworking Floreasca     "
-      Tip | ^Coworking^
-      Adresă | "Calea Floreasca 169     "
-      Program | "Lu-Vi 09:00-21:00       "
-      Descriere | "                        "
-      Coordonate | 44.4721, 26.1047 (din click)
-      [Anulează] | [Salvează]
-    }
-  } | {
-    <&map-marker> HARTA
-    .
-    <&plus> punct nou (se poate trage)
-    .
-    .
-  } | {+
-    <b>Recenzii - Cafenea X | [Închide]
+  <b>Administrare
+  { [Cereri de modificare (2)] | [Revendicări (1)] | [Recenzii] | [Locuri] }
+  --
+  {+
+    <b>Biblioteca X | propusă de test_ana | 14 dec
     {#
-      Utilizator | Dată | General | Acțiune
-      test_ana | 1 dec | 4.2 | [Șterge]
-      spam123 | 2 dec | 1.0 | [Șterge]
+      Câmp | Acum | Propus
+      Adresă | Strada Y 3 | Strada Y 3A
+      Program | Lu-Vi 09:00-17:00 | Lu-Vi 08:00-20:00
+      Poziție | 44.43210, 26.10240 | 44.43235, 26.10281 (la 31 m) [Vezi pe hartă]
     }
-    --
-    [Editează locul] | [Șterge locul]
-    Ștergerea locului șterge și recenziile și favoritele lui.
-    Doar utilizatorii cu rolul admin văd aceste butoane;
-    verificarea rolului se face pe server (requireAdmin).
+    Mesajul autorului: "Programul s-a schimbat din septembrie."
+    Motiv (opțional) | "                              "
+    [Respinge] | [Aprobă]
   }
+  {+
+    <b>Cafenea Z | propusă de test_dan | 15 dec
+    {#
+      Câmp | Acum | Propus
+      Nume | Cafe Z | Cafe Z Specialty
+    }
+    Motiv (opțional) | "                              "
+    [Respinge] | [Aprobă]
+  }
+  --
+  <b>Celelalte file
+  Revendicări: cereri în așteptare (mesajul, solicitantul, motiv) [Respinge] [Aprobă] + locuri cu proprietar [Revocă]
+  Recenzii: ultimele 100, cu [Șterge recenzia] (confirmare)
+  Locuri: căutare după nume | [Adaugă loc] | pe fiecare: [Arată pe hartă] [Editează] (inclusiv „închis definitiv”, [Șterge locul])
 }
 @endsalt

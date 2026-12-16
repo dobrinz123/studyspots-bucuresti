@@ -15,7 +15,7 @@ if (Utilizator autentificat?) then (Da)
     :Trimite recenzia;
     |Sistem|
     :Valideaza datele pe server\n(rating intreg 1-5 pentru fiecare criteriu);
-    backward :Afiseaza mesajul "Rating invalid"\nsi pastreaza datele completate;
+    backward :Afiseaza "Notele trebuie sa fie numere intregi intre 1 si 5"\nsi pastreaza datele completate;
   repeat while (Date valide?) is (Nu) not (Da)
   if (Locul mai exista?) then (Da)
     :Salveaza sau inlocuieste recenzia utilizatorului\npentru acest loc;

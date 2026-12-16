@@ -1,0 +1,55 @@
+@startuml
+title Cererea de modificare a unui loc (student -> administrator)
+|Student|
+start
+:Deschide detaliile locului si apasa\n"Propune o modificare";
+|Sistem|
+if (Utilizator autentificat?) then (Da)
+else (Nu)
+  :Cere autentificarea;
+  stop
+endif
+|Student|
+:Schimba campurile gresite: nume, tip, adresa, descriere,\nprogram, site; optional muta pinul pe harta\n(pin fantoma + distanta pana la pozitia veche);
+:Scrie un mesaj (cel mult 1000 de caractere) si trimite;
+|Sistem|
+:Mutation editRequests:submit;
+if (Exista deja o cerere in asteptare\npentru acest loc si utilizator?) then (Da)
+  :Eroare "Ai deja o cerere in asteptare pentru acest loc";
+  stop
+else (Nu)
+endif
+:Valideaza campurile (placeFields.ts: lungimi, nume nevid,\nsite http(s), pozitie in Bucuresti);
+if (Pozitia noua la mai mult de 2 km de cea actuala?) then (Da)
+  :Eroare "Pozitia noua e prea departe ... (maximum 2 km)";
+  stop
+else (Nu)
+endif
+:Pastreaza doar campurile care difera de valorile actuale;
+if (A ramas ceva de schimbat?) then (Da)
+  :Salveaza cererea cu starea "pending";
+else (Nu)
+  :Eroare "Nu ai schimbat nimic";
+  stop
+endif
+|Administrator|
+:Vede cererea in Administrare -> Cereri de modificare:\ncampurile "acum" si "propus", mesajul, autorul;
+:Poate previzualiza mutarea pinului pe harta;
+if (Aproba?) then (Da)
+  |Sistem|
+  :Revalideaza campurile, salveaza valorile vechi in "before",\naplica modificarile pe loc;
+  :Starea "approved" (decidedBy, decidedAt);
+  fork
+    :Harta si detaliile locului se actualizeaza\npentru toti utilizatorii (timp real);
+  fork again
+    |Student|
+    :Vede cererea aprobata in "Contul meu";
+  end fork
+else (Respinge)
+  |Sistem|
+  :Starea "rejected" + motivul (cel mult 500 de caractere);
+  |Student|
+  :Vede motivul in "Contul meu"; locul ramane neschimbat;
+endif
+stop
+@enduml

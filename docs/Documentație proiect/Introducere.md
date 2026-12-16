@@ -6,7 +6,7 @@
 
 **Context și problemă.** Studenții din București au nevoie de locuri în care să poată învăța în afara căminului sau a casei: biblioteci, cafenele, spații de coworking. Informațiile despre aceste locuri sunt însă împrăștiate. Hărțile generale (Google Maps, Apple Maps) arată programul și un rating general, dar nu spun nimic despre ce contează de fapt pentru studiu: dacă e liniște, dacă există prize la mese, dacă Wi-Fi-ul merge, cât de aglomerat este locul și cât de sigură e zona seara. Recenziile text sunt greu de comparat, iar un student nou în oraș pierde timp mergând „la noroc”. Răspunsurile circulă informal (grupuri de Facebook / WhatsApp ale studenților, recomandări de la colegi) și nu sunt legate de poziția pe hartă.
 
-**Soluția propusă.** StudySpots București este o aplicație web GIS care afișează pe hartă locurile potrivite pentru învățat din București. Fiecare loc este evaluat de studenți pe 5 criterii specifice studiului (aglomerare, prize, liniște, Wi-Fi, siguranța zonei), cu note de la 1 la 5 (API-ul recenziilor există; formularul de recenzie din interfață este *(planificat)*). Mediile pe criterii permit filtrarea locurilor (de exemplu „liniște ≥ 4 și prize ≥ 4”) și compararea lor obiectivă. Aplicația folosește poziția utilizatorului pentru a găsi cel mai apropiat loc care respectă filtrele, iar un dashboard arată statistici despre locuri și recenzii. Studenții pot face **check-in** când ajung într-un loc, astfel încât ceilalți văd câți studenți sunt acolo **acum** *(planificat)*. **Proprietarii** de cafenele și de spații de coworking își pot revendica locul și îl pot ține la zi (program, anunțuri, răspunsuri la recenzii) *(planificat)*, iar administratorul gestionează locațiile direct pe hartă *(planificat, F9)*. Locurile provin din OpenStreetMap (făcut) și vor fi adunate automat din mai multe surse de date deschise de un **scraper** *(planificat, D9)*.
+**Soluția propusă.** StudySpots București este o aplicație web GIS care afișează pe hartă locurile potrivite pentru învățat din București. Fiecare loc este evaluat de studenți pe 5 criterii specifice studiului (aglomerare, prize, liniște, Wi-Fi, siguranța zonei), cu note de la 1 la 5. Mediile pe criterii permit filtrarea locurilor (de exemplu „liniște ≥ 4 și prize ≥ 4”) și compararea lor obiectivă. Aplicația folosește poziția utilizatorului pentru a găsi cel mai apropiat loc care respectă filtrele, iar un dashboard arată statistici despre locuri și recenzii. Studenții pot face **check-in** când ajung într-un loc, astfel încât ceilalți văd câți studenți sunt acolo **acum**; check-in-ul se poate face și **automat** (opțional), iar orice student poate **propune o modificare** a unui loc (adresă, program, poziția pinului), pe care administratorul o aprobă sau o respinge. **Proprietarii** de cafenele și de spații de coworking își pot revendica locul și îl pot ține la zi (program, anunțuri, răspunsuri la recenzii), iar administratorul gestionează locațiile direct pe hartă. Cele **197 de locuri** (53 de biblioteci, 133 de cafenele, 11 spații de coworking) provin din OpenStreetMap (143), din lista echipei (13) și din Overture Maps (41), adunate de un **scraper** multi-sursă care elimină duplicatele. Un **traseu pe străzi**, pe jos sau cu mașina, duce până la locul ales.
 
 **Motivarea soluției.**
 
@@ -31,16 +31,16 @@
 
 | Rol | Ce poate face |
 | --- | --- |
-| Vizitator (neautentificat) | vede harta și detaliile locurilor (inclusiv câți studenți sunt acolo acum *(planificat)*), folosește filtrele, caută cel mai apropiat loc, vede dashboard-ul |
-| Student (cont înregistrat) | tot ce poate vizitatorul + scrie recenzii și salvează favorite (interfața: *(planificat)*), face check-in / check-out *(planificat)*, poate cere să devină proprietarul unui loc *(planificat)* |
-| Proprietar loc (administrator de locație) *(planificat)* | tot ce poate studentul + editează detaliile locului său (program, descriere, site, anunț, „închis temporar”), răspunde la recenzii, vede statisticile locului său |
-| Administrator (al aplicației) | tot ce poate studentul + *(planificat)* adaugă, mută, editează și șterge locuri pe hartă, moderează recenziile, aprobă sau respinge cererile de proprietar, importă locuri noi din scraper |
+| Vizitator (neautentificat) | vede harta și detaliile locurilor (inclusiv câți studenți sunt acolo acum), folosește filtrele, caută cel mai apropiat loc și traseul până la el, vede dashboard-ul (inclusiv orele de vârf din check-in-uri) |
+| Student (cont înregistrat) | tot ce poate vizitatorul + scrie, editează și șterge recenzii, salvează favorite, face check-in / check-out (manual sau automat), propune modificări ale locurilor, poate cere să devină proprietarul unui loc |
+| Proprietar loc (administrator de locație) | tot ce poate studentul + editează detaliile locului său (program, descriere, site, anunț, „închis temporar”), răspunde la recenzii, vede statisticile locului său; numele, adresa și poziția le schimbă prin cerere către administrator |
+| Administrator (al aplicației) | tot ce poate studentul + adaugă, mută, editează și șterge locuri pe hartă, moderează recenziile, aprobă sau respinge cererile de proprietar și de modificare, importă locuri noi din scraper |
 
 **Obiective**
 
 | ID | Obiectiv | Cum verificăm că e atins |
 | --- | --- | --- |
-| O1 | Hartă interactivă a Bucureștiului cu locurile de învățat, cu simbol diferit pe tip (bibliotecă / cafenea / coworking) | harta afișează setul de date GeoJSON (≥ 100 de locuri) și locurile adăugate de administrator |
+| O1 | Hartă interactivă a Bucureștiului cu locurile de învățat, cu simbol diferit pe tip (bibliotecă / cafenea / coworking) | harta afișează setul de date GeoJSON (197 de locuri) și locurile adăugate de administrator |
 | O2 | Recenzii structurate pe cele 5 criterii, cu medii calculate automat | după o recenzie nouă, mediile locului se actualizează pe hartă fără reîncărcarea paginii |
 | O3 | Filtrare după tip și după nota minimă pe fiecare criteriu | harta arată doar locurile care respectă toate condițiile (ex. liniște ≥ 4 și prize ≥ 4) |
 | O4 | Găsirea celui mai apropiat loc potrivit față de poziția utilizatorului | pornind de la poziția curentă și de la filtrele active, aplicația evidențiază locul cel mai apropiat și distanța până la el |
@@ -49,7 +49,8 @@
 | O7 | Dashboard cu statistici (element distinctiv) | grafice: top locuri pe criteriu, medii pe tip de loc, recenzii în timp, comparația unui loc cu media tipului său |
 | O8 | **Check-in**: ocuparea unui loc „acum”, din check-in-urile studenților | check-in-ul reușește doar la cel mult 150 m de loc; numărul „studenți aici acum” crește imediat pentru toți și scade la check-out sau după 2 ore |
 | O9 | **Proprietar loc**: locul este ținut la zi de cel care îl administrează | după aprobarea cererii de către administrator, proprietarul își poate edita locul și răspunde la recenzii, dar nu poate șterge recenzii |
-| O10 | **Scraper**: colectarea automată a locurilor din surse deschise | scriptul produce același format GeoJSON ca setul inițial, fără duplicate între surse, iar importul îl încarcă fără modificări în aplicație |
+| O10 | **Scraper**: colectarea automată a locurilor din surse deschise | scriptul produce același format GeoJSON ca setul inițial, fără duplicate între surse (41 de locuri noi din Overture), iar importul îl încarcă fără modificări în aplicație |
+| O11 | **Check-in automat** și **cereri de modificare** | cu check-in-ul automat activat, după ~2 minute la ≤ 75 m de un loc deschis se face check-in, iar la > 200 m check-out; o cerere de modificare aprobată de administrator se aplică locului pentru toți |
 
 **În afara scopului proiectului:** rezervarea locurilor, plăți, chat între utilizatori, aplicație mobilă nativă (aplicația web este însă utilizabilă pe telefon), senzori de ocupare (ocuparea „acum” vine doar din check-in-urile voluntare ale studenților), extragerea datelor din paginile Google Maps (interzisă de termenii Google; vezi studiul de piață).
 
@@ -108,8 +109,8 @@ Am analizat aplicațiile și abordările pe care un student le folosește astăz
 
 | Sursă | Ce oferă | Licență / termeni | Decizie |
 | --- | --- | --- | --- |
-| OpenStreetMap (Overpass API) | biblioteci, cafenele, coworking, cu program, Wi-Fi (`internet_access`), acces scaun rulant | ODbL 1.0: se pot stoca și redistribui, cu atribuire | **sursa principală** (folosită deja: 143 de locuri din selecția automată, plus 13 din lista echipei, cu coordonate tot din OSM / Nominatim) |
-| Overture Maps Places | puncte de interes din mai multe surse (Meta, Microsoft, Foursquare), cu categorii, adresă, site, scor de încredere | CDLA Permissive 2.0 / Apache 2.0 (după sursă): se pot stoca și redistribui | **a doua sursă**, pentru locurile care lipsesc din OSM |
+| OpenStreetMap (Overpass API) | biblioteci, cafenele, coworking, cu program, Wi-Fi (`internet_access`), acces scaun rulant | ODbL 1.0: se pot stoca și redistribui, cu atribuire | **sursa principală**: 143 de locuri din selecția automată, plus 13 din lista echipei (coordonate tot din OSM / Nominatim) |
+| Overture Maps Places | puncte de interes din mai multe surse (Meta, Microsoft, Foursquare), cu categorii, adresă, site, scor de încredere | tema `places`: CDLA-Permissive-2.0 (atribuire „© Overture Maps Foundation”); alte teme Overture au alte licențe (de ex. ODbL), de aceea folosim doar `places` și verificăm termenii la fiecare release | **a doua sursă** (release 2026-11-18.0): 41 de locuri noi, 52 de adrese / site-uri completate, 669 de candidați la verificare manuală |
 | Foursquare OS Places | peste 100 de milioane de puncte de interes | Apache 2.0, acces pe bază de cont (Hugging Face) | alternativă la Overture (o parte din date sunt deja în Overture) |
 | Google Places API | date foarte bogate și actuale | nu se pot stoca (cu excepția `place_id`), nu se pot afișa pe o hartă non-Google; scraping interzis | **nu se folosește** |
 
@@ -123,12 +124,12 @@ Am analizat aplicațiile și abordările pe care un student le folosește astăz
 | Note pe criterii de studiu (prize, liniște, Wi-Fi) | nu | parțial (descrieri) | parțial | nu | nu | **da (1–5 pe 5 criterii)** |
 | Filtrare după criterii | nu | da | parțial | nu | nu | **da** |
 | Cel mai apropiat loc care respectă filtrele | nu | nu | nu | nu | nu | **da** |
-| Ocupare „acum” | da (estimată din localizarea telefoanelor) | nu | nu | nu (check-in doar ca istoric) | nu | **da (din check-in-uri voluntare)** *(planificat)* |
-| Proprietarul își poate gestiona locul | da (Business Profile) | nu | parțial | da | nu | **da (după aprobarea administratorului)** *(planificat)* |
+| Ocupare „acum” | da (estimată din localizarea telefoanelor) | nu | nu | nu (check-in doar ca istoric) | nu | **da (din check-in-uri voluntare)** |
+| Proprietarul își poate gestiona locul | da (Business Profile) | nu | parțial | da | nu | **da (după aprobarea administratorului)** |
 | Statistici / dashboard | nu | nu | nu | nu | nu | **da** |
 | Gratuit | da | da | – | da | da | **da** |
 
-**Concluzie.** Nevoia este reală: există chiar aplicații universitare dedicate ei (Spacefinder). Aplicațiile generale (Google Maps, Foursquare) au date bogate, dar nestructurate pentru studiu, iar cele specializate acoperă un singur campus sau sunt orientate spre lucrătorii remote. StudySpots București combină: (1) acoperirea întregului oraș, din surse de date deschise (OpenStreetMap, Overture Maps); (2) note structurate pe criterii de studiu, calculate din recenziile studenților; (3) funcții GIS care lipsesc din toate variantele analizate: cel mai apropiat loc care îndeplinește criteriile (făcut), check-in verificat prin distanță și administrarea datelor direct pe hartă (planificate); (4) proprietari care își țin locul la zi *(planificat)*; (5) statistici comparative.
+**Concluzie.** Nevoia este reală: există chiar aplicații universitare dedicate ei (Spacefinder). Aplicațiile generale (Google Maps, Foursquare) au date bogate, dar nestructurate pentru studiu, iar cele specializate acoperă un singur campus sau sunt orientate spre lucrătorii remote. StudySpots București combină: (1) acoperirea întregului oraș, din surse de date deschise (OpenStreetMap, Overture Maps); (2) note structurate pe criterii de studiu, calculate din recenziile studenților; (3) funcții GIS care lipsesc din toate variantele analizate: cel mai apropiat loc care îndeplinește criteriile, cu traseu pe străzi, check-in verificat prin distanță (manual sau automat) și administrarea datelor direct pe hartă; (4) proprietari care își țin locul la zi și corecturi propuse de studenți, aprobate de administrator; (5) statistici comparative.
 
 **Surse**
 

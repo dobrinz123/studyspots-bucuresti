@@ -1,30 +1,35 @@
 @startuml
-title Check-in la un loc (planificat: B13, F12)
+title Check-in la un loc (manual, B13 + F12)
 |Student|
 start
 :Deschide detaliile unui loc\nsi apasa "Check-in aici";
 |Sistem|
 if (Utilizator autentificat?) then (Da)
 else (Nu)
-  :Afiseaza mesajul "Neautentificat"\nsi deschide panoul de autentificare;
+  :Afiseaza "Intra in cont ca sa faci check-in";
   stop
 endif
 :Cere pozitia prin Geolocation API;
 if (Pozitie obtinuta?) then (Da)
 else (Nu)
-  :Afiseaza "Check-in-ul cere acces la locatie";
+  :Afiseaza eroarea de locatie\n(browserul a refuzat accesul);
   stop
 endif
 |Student|
 :Alege optional cat de aglomerat e acum (1-5);
 |Sistem|
 :Mutation checkins:checkIn(placeId, lat, lng, crowdNow)\ncalculeaza distanta Haversine pana la loc;
+if (Locul este inchis\n(definitiv sau temporar)?) then (Da)
+  :Eroare "Locul este inchis";
+  stop
+else (Nu)
+endif
 if (Distanta <= 150 m?) then (Da)
   if (Are deja un check-in activ?) then (Da)
-    :Inchide check-in-ul anterior\n(scade contorul locului vechi);
+    :Inchide check-in-ul anterior\n(endedAt, scade contorul locului vechi);
   else (Nu)
   endif
-  :Salveaza check-in-ul (expira dupa 2 ore)\nfara coordonatele utilizatorului;
+  :Salveaza check-in-ul (expiresAt = acum + 2 h)\nfara coordonatele utilizatorului, doar distanceM;
   :Creste places.checkInsNow si programeaza\nexpirarea (ctx.scheduler.runAt);
   fork
     :Actualizeaza "N studenti aici acum"\npe harta si in detalii (timp real);
@@ -35,14 +40,16 @@ if (Distanta <= 150 m?) then (Da)
   :Vede check-in-ul activ si butonul "Check-out";
   if (Pleaca inainte de expirare?) then (Da)
     :Apasa "Check-out";
+    |Sistem|
+    :checkins:checkOut seteaza endedAt;
   else (Nu)
     |Sistem|
-    :Functia programata expira check-in-ul;
+    :Functia programata expire inchide check-in-ul\n(plasa de siguranta: cron la 10 minute);
   endif
   |Sistem|
-  :Scade places.checkInsNow;
+  :Scade places.checkInsNow (niciodata sub 0);
 else (Nu)
-  :Afiseaza "Esti prea departe de loc pentru check-in";
+  :Eroare "Esti prea departe de loc pentru check-in\n(N m; maximum 150 m)";
 endif
 stop
 @enduml
