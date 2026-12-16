@@ -5,11 +5,14 @@ type Props = {
   place: Place;
   distanceKm?: number;
   isNearest: boolean;
+  isRouteTarget: boolean;
+  canRoute: boolean; // fara cheie ArcGIS nu se pot calcula trasee
+  onRoute: () => void;
   onClose: () => void;
 };
 
 // Cardul cu detaliile locului selectat si media pe fiecare criteriu.
-export default function PlaceDetails({ place, distanceKm, isNearest, onClose }: Props) {
+export default function PlaceDetails({ place, distanceKm, isNearest, isRouteTarget, canRoute, onRoute, onClose }: Props) {
   const type = placeTypes[place.type];
   const score = overallScore(place);
 
@@ -48,6 +51,12 @@ export default function PlaceDetails({ place, distanceKm, isNearest, onClose }: 
           )}
         </ul>
         {place.description && <p className="details-description">{place.description}</p>}
+
+        {canRoute && (
+          <button className="btn btn-primary btn-block details-route" onClick={onRoute} disabled={isRouteTarget}>
+            <Icon name="route" size={16} /> {isRouteTarget ? "Traseul e afișat pe hartă" : "Traseu până aici"}
+          </button>
+        )}
 
         <section className="details-ratings">
           <div className="overall">
