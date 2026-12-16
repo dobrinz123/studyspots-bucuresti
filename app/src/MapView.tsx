@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import "@arcgis/core/assets/esri/themes/light/main.css";
 import Map from "@arcgis/core/Map";
-import esriConfig from "@arcgis/core/config";
 import ArcView from "@arcgis/core/views/MapView";
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
 import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Multipoint from "@arcgis/core/geometry/Multipoint";
 import PictureMarkerSymbol from "@arcgis/core/symbols/PictureMarkerSymbol";
+import type Polyline from "@arcgis/core/geometry/Polyline";
+import { BASEMAP } from "./arcgisConfig";
 import { iconPaths } from "./iconPaths";
 import { placeTypes, type LatLng, type Place, type PlaceType } from "./placeMeta";
 
@@ -17,7 +18,8 @@ export type MapFocus = { key: number; points: LatLng[]; keepZoom?: boolean };
 type Props = {
   places: Place[];
   selectedId: string | null;
-  nearestId: string | null;
+  targetId: string | null; // locul catre care se face traseul (implicit cel mai apropiat)
+  route: { path: Polyline; color: string } | null;
   userLocation: LatLng | null;
   pickMode: boolean;
   focus: MapFocus | null;
@@ -25,12 +27,6 @@ type Props = {
   onSelect: (id: string | null) => void;
   onPick: (location: LatLng) => void;
 };
-
-// Cheia ArcGIS vine din app/.env.local (VITE_ARCGIS_API_KEY), care nu se pune in git.
-// Cu cheie: harta Esri gri-deschis, pe care pin-urile ies in evidenta. Fara cheie: OpenStreetMap.
-const apiKey = import.meta.env.VITE_ARCGIS_API_KEY as string | undefined;
-if (apiKey) esriConfig.apiKey = apiKey;
-const BASEMAP = apiKey ? "arcgis/light-gray" : "osm";
 
 // Pin in forma de picatura, cu iconita tipului de loc in cerc alb
 function pinSymbol(type: PlaceType, selected: boolean) {
@@ -54,7 +50,7 @@ function pinSymbol(type: PlaceType, selected: boolean) {
 const toPoint = (p: LatLng) => new Point({ longitude: p.lng, latitude: p.lat });
 
 export default function MapView(props: Props) {
-  const { places, selectedId, nearestId, userLocation, pickMode, focus, detailsOpen } = props;
+  const { places, selectedId, targetId, route, userLocation, pickMode, focus, detailsOpen } = props;
   const div = useRef<HTMLDivElement>(null);
   // obiectele ArcGIS sunt mutabile, deci stau intr-un ref; `ready` spune efectelor ca harta exista
   const mapRef = useRef<{ view: ArcView; places: GraphicsLayer; overlay: GraphicsLayer } | null>(null);
@@ -133,25 +129,32 @@ export default function MapView(props: Props) {
     );
   }, [ready, places, selectedId]);
 
-  // pozitia mea, cercul in jurul celui mai apropiat loc si linia pana la el
+  // pozitia mea, cercul in jurul destinatiei si traseul pana la ea
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     map.overlay.removeAll();
-    const nearest = places.find((p) => p._id === nearestId);
-    if (nearest) {
+    const target = places.find((p) => p._id === targetId);
+    if (target) {
       map.overlay.add(
         new Graphic({
-          geometry: toPoint(nearest),
+          geometry: toPoint(target),
           symbol: { type: "simple-marker", size: 46, color: [79, 70, 229, 0.16], outline: { color: [79, 70, 229, 0.9], width: 2 } },
         }),
       );
     }
     if (!userLocation) return;
-    if (nearest) {
+    if (route) {
+      // traseul pe strazi: contur alb lat + linia colorata deasupra, ca sa se vada peste harta
+      map.overlay.addMany([
+        new Graphic({ geometry: route.path, symbol: { type: "simple-line", color: "white", width: 9, cap: "round", join: "round" } }),
+        new Graphic({ geometry: route.path, symbol: { type: "simple-line", color: route.color, width: 5, cap: "round", join: "round" } }),
+      ]);
+    } else if (target) {
+      // pana vine traseul (sau daca nu se poate calcula): linie dreapta punctata
       map.overlay.add(
         new Graphic({
-          geometry: { type: "polyline", paths: [[[userLocation.lng, userLocation.lat], [nearest.lng, nearest.lat]]] },
+          geometry: { type: "polyline", paths: [[[userLocation.lng, userLocation.lat], [target.lng, target.lat]]] },
           symbol: { type: "simple-line", color: [79, 70, 229, 0.85], width: 2.5, style: "dash" },
         }),
       );
@@ -160,7 +163,17 @@ export default function MapView(props: Props) {
       new Graphic({ geometry: toPoint(userLocation), symbol: { type: "simple-marker", size: 34, color: [37, 99, 235, 0.18], outline: { width: 0 } } }),
       new Graphic({ geometry: toPoint(userLocation), symbol: { type: "simple-marker", size: 15, color: "#2563eb", outline: { color: "white", width: 3 } } }),
     ]);
-  }, [ready, places, nearestId, userLocation]);
+  }, [ready, places, targetId, route, userLocation]);
+
+  // cand vine un traseu nou, incadrez harta pe tot traseul
+  const routePath = route?.path;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !routePath?.extent) return;
+    map.view.goTo(routePath.extent.clone().expand(1.4), { duration: 700 }).catch(() => {
+      // animatia poate fi intrerupta de o alta mutare a hartii
+    });
+  }, [ready, routePath]);
 
   // cursor de tip "tinta" cand alegi pozitia pe harta
   useEffect(() => {

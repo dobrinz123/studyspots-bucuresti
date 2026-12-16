@@ -30,11 +30,11 @@ type Props = {
   onLocate: () => void;
   onPickOnMap: () => void;
   onClearLocation: () => void;
+  routeCard?: React.ReactNode; // traseul pana la loc (cand stiu unde esti)
 };
 
 export default function Sidebar(props: Props) {
-  const { filters, onFiltersChange, places, total, distances, nearestId, selectedId, onSelectPlace } = props;
-  const nearest = places.find((p) => p._id === nearestId);
+  const { filters, onFiltersChange, places, total, distances, nearestId, selectedId, onSelectPlace, routeCard } = props;
   const ratingFilterOn = Object.values(filters.minRatings).some((v) => v > 0);
   const filtersOn = filters.type !== "all" || ratingFilterOn;
 
@@ -44,15 +44,7 @@ export default function Sidebar(props: Props) {
       <section className="card locate-card">
         <h2 className="card-title">Unde înveți azi?</h2>
         <LocateBox {...props} />
-        {nearest && distances && (
-          <button className="nearest" onClick={() => onSelectPlace(nearest)}>
-            <span className="nearest-label">Cel mai apropiat loc potrivit</span>
-            <span className="nearest-name">{nearest.name}</span>
-            <span className="nearest-meta">
-              {placeTypes[nearest.type].label} · {formatDistance(distances.get(nearest._id) ?? 0)}
-            </span>
-          </button>
-        )}
+        {routeCard}
       </section>
 
       {/* Filtre */}
