@@ -10,8 +10,11 @@
 
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
+import type * as errors from "../errors.js";
 import type * as favorites from "../favorites.js";
+import type * as geo from "../geo.js";
 import type * as importData from "../importData.js";
+import type * as placeFields from "../placeFields.js";
 import type * as places from "../places.js";
 import type * as reviews from "../reviews.js";
 import type * as stats from "../stats.js";
@@ -26,8 +29,11 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   auth: typeof auth;
+  errors: typeof errors;
   favorites: typeof favorites;
+  geo: typeof geo;
   importData: typeof importData;
+  placeFields: typeof placeFields;
   places: typeof places;
   reviews: typeof reviews;
   stats: typeof stats;
