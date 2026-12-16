@@ -24,6 +24,13 @@
 // Functiile pure (classify, toFeatures, serialize, normalizeRo...) sunt exportate, ca sa poata fi refolosite
 // (de ex. de scraperul D9); linia de comanda ruleaza doar cand fisierul e pornit direct.
 //
+// Sursa fiecarui loc (D9): proprietatile `source` si `sourceId`, adaugate dupa celelalte (ordinea veche nu se schimba):
+//   - source "osm"    + sourceId "osm/<osmId>"   (ex. "osm/node/123"): elementele din Overpass;
+//   - source "manual" + sourceId = osmId din lista manuala ("manual/<slug>" pentru locurile fara POI OSM, sau
+//     "node/123" pentru cele care au un POI OSM; fara prefixul "osm/", ca sa se deosebeasca de cele din Overpass);
+//   - source "overture" + sourceId "overture/<id>" (vezi scrape-places.mjs; aceste locuri nu au osmId).
+// `permanentlyClosed: true` apare DOAR la locurile din lista manuala cu status "closed" (BUG-16).
+//
 // Proprietatile fiecarui punct corespund tabelului `places` din convex/schema.ts
 // (name, type, address, openingHours, description), plus osmId pentru import (B11) fara duplicate.
 // Coordonatele sunt in geometrie: [lng, lat], WGS84.
@@ -70,7 +77,7 @@ export function assertUsableResponse(json) {
   }
 }
 
-async function fetchOverpass() {
+export async function fetchOverpass() {
   for (let round = 0; round < 3; round++) {
     for (const url of ENDPOINTS) {
       try {
@@ -112,7 +119,7 @@ const SUB_COLLECTION = /^colec[tțţ]ia /i;
 // Anticafenelele (plata pe ora, spatiu de lucru) sunt tratate ca spatii de coworking.
 const ANTICAFE = /anti-?caf/i;
 // Lanturi de cafenele cu locuri la mese, unde se poate sta cu laptopul.
-const STUDY_CHAINS = /^(starbucks|ted'?s coffee|tucano|costa coffee|gloria jean|kahve d|coffee island)/i;
+export const STUDY_CHAINS = /^(starbucks|ted'?s coffee|tucano|costa coffee|gloria jean|kahve d|coffee island)/i;
 // Formate fara locuri de stat sau nepotrivite pentru invatat.
 const NOT_FOR_STUDY_BRANDS = /^5 to go$/i;
 const NOT_FOR_STUDY_CUISINE = /shisha|bubble_tea/;
@@ -198,6 +205,8 @@ export function toFeatures(elements, { allCafes = false } = {}) {
         website: t.website ?? t["contact:website"] ?? null,
         internetAccess: t.internet_access ?? null,
         wheelchair: t.wheelchair ?? null,
+        source: "osm",
+        sourceId: `osm/${e.type}/${e.id}`,
         _tagCount: Object.keys(t).length,
       },
     });
@@ -227,8 +236,19 @@ export function sortFeatures(features) {
     (a, b) =>
       order[a.properties.type] - order[b.properties.type] ||
       a.properties.name.localeCompare(b.properties.name, "ro") ||
-      a.properties.osmId.localeCompare(b.properties.osmId),
+      (a.properties.osmId ?? a.properties.sourceId ?? "").localeCompare(b.properties.osmId ?? b.properties.sourceId ?? ""),
   );
+}
+
+// Adauga `source`/`sourceId` locurilor care nu le au (cele din OSM, din fisiere mai vechi); functie pura, nu
+// modifica argumentul. Locurile care le au deja (manual, overture) raman neschimbate.
+export function tagSources(features) {
+  return features.map((f) => {
+    const p = f.properties;
+    if (p.source && p.sourceId) return f;
+    if (!p.osmId) throw new Error(`loc fara osmId si fara sourceId: ${p.name}`);
+    return { ...f, properties: { ...p, source: p.source ?? "osm", sourceId: p.sourceId ?? `osm/${p.osmId}` } };
+  });
 }
 
 // ---------- locuri adaugate manual (data/manual-places.json) ----------
@@ -250,6 +270,9 @@ function manualFeature(m) {
       website: m.website ?? null,
       internetAccess: m.internetAccess ?? null,
       wheelchair: m.wheelchair ?? null,
+      source: "manual",
+      sourceId: m.osmId,
+      ...(m.status === "closed" ? { permanentlyClosed: true } : {}),
     },
   };
 }
@@ -301,7 +324,7 @@ export function mergeManualPlaces(features, manual) {
 // Idempotent: a doua rulare cu aceleasi date da exact acelasi rezultat.
 export function applyManual(fc, manual, { warn = console.error } = {}) {
   const previous = new Set(fc.metadata?.manualOsmIds ?? []);
-  const base = fc.features.filter((f) => !previous.has(f.properties.osmId));
+  const base = tagSources(fc.features.filter((f) => !previous.has(f.properties.osmId)));
   const merged = mergeManualPlaces(base, manual);
   for (const id of merged.unmatchedOverrides) warn(`atentie: corectura pentru ${id} ignorata (locul nu e in date)`);
   for (const id of merged.skipped) warn(`atentie: ${id} exista deja in date, se pastreaza varianta din OSM`);
@@ -379,7 +402,11 @@ export function buildFeatureCollection(raw, features, { allCafes = false } = {})
 async function existingCount(path) {
   try {
     const old = JSON.parse(await readFile(path, "utf8"));
-    return Array.isArray(old.features) ? old.features.length - (old.metadata?.manualOsmIds?.length ?? 0) : null;
+    // doar locurile din OSM: fara cele manuale si fara cele din Overture
+    const manual = new Set(old.metadata?.manualOsmIds ?? []);
+    return Array.isArray(old.features)
+      ? old.features.filter((f) => (f.properties?.source ?? "osm") === "osm" && !manual.has(f.properties?.osmId)).length
+      : null;
   } catch (e) {
     if (e.code !== "ENOENT") console.error(`atentie: nu pot citi ${path} pentru comparatie (${e.message})`);
     return null;

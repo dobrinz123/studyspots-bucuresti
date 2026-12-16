@@ -9,6 +9,9 @@
 // deci poate fi rulat de oricate ori cu acelasi rezultat. Locurile din OSM raman neatinse (cu exceptia
 // corecturilor din "overrides"). La o regenerare completa din Overpass (osm-to-geojson.mjs) aceeasi lista
 // se aplica automat.
+//
+// Atentie: daca fisierul contine deja locuri din Overture (scrape-places.mjs), completarile de adresa/site facute de
+// scraper la locurile manuale se pierd aici; in acel caz rulati `node scripts/scrape-places.mjs --base --overture-in data/overture-raw.json`.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { applyManual, serialize } from "./osm-to-geojson.mjs";

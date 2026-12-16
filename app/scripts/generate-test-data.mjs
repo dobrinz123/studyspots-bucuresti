@@ -118,7 +118,10 @@ const geo = JSON.parse(await readFile(IN, "utf8"));
 // Locurile adaugate manual (metadata.manualOsmIds, vezi data/manual-places.json) nu primesc recenzii de test:
 // astfel datele de test raman aceleasi cand lista manuala se schimba, iar locurile noi pornesc fara recenzii.
 const manualIds = new Set(geo.metadata?.manualOsmIds ?? []);
-const places = geo.features.map((f) => f.properties).filter((p) => !manualIds.has(p.osmId));
+// Nici locurile care nu vin din OSM (source "overture", D9) nu primesc recenzii de test: datele raman aceleasi dupa scraper.
+const places = geo.features
+  .map((f) => f.properties)
+  .filter((p) => !manualIds.has(p.osmId) && (p.source ?? "osm") === "osm");
 
 const users = [{ username: "test_admin", role: "admin" }];
 const taken = new Set(users.map((u) => u.username));

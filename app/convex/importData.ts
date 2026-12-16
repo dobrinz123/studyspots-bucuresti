@@ -1,10 +1,14 @@
 // Importul datelor initiale in BD (B11 + D6). Functii interne: se ruleaza doar din terminal
 // (sau din dashboard-ul Convex), nu pot fi apelate din browser.
 //
-//   npx convex run importData:places        locurile din GeoJSON-ul D3 (OSM + cele manuale din data/manual-places.json),
-//                                            fara duplicate, dupa osmId; la un loc existent doar completeaza adresa
+//   npx convex run importData:places        locurile din GeoJSON-ul D3/D9 (OSM + manuale + Overture), fara duplicate,
+//                                            dupa osmId SAU sourceId (indexul by_sourceId); raspuns { added, updated, skipped }.
+//                                            La un loc existent: completeaza adresa (regula "prelungire") si seteaza
+//                                            source / sourceId / website / permanentlyClosed DOAR daca lipsesc, ca sa nu
+//                                            suprascrie modificarile adminului sau ale proprietarului
 //   npx convex run importData:testData      utilizatorii si recenziile FICTIVE din data/test-data.json
-//   npx convex run importData:clearTestData sterge toti utilizatorii fictivi (testUsername) si recenziile lor
+//   npx convex run importData:clearTestData sterge toti utilizatorii fictivi (testUsername), recenziile, favoritele si
+//                                            check-in-urile lor
 //
 // Fisierele sunt incluse in bundle la deploy (import JSON), deci dupa ce le regenerati
 // cu scripturile din app/scripts/ trebuie sa rulati din nou `npx convex dev`.
@@ -13,35 +17,54 @@
 /// <reference path="./geojson.d.ts" />
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { fail } from "./errors";
 import geo from "../public/data/study-places.geojson" with { type: "json" };
 import testFile from "../data/test-data.json" with { type: "json" };
 
 const KEYS = ["crowdedness", "outlets", "quietness", "wifi", "safety"] as const;
 type PlaceType = "library" | "cafe" | "coworking";
+type PlaceSource = "osm" | "overture" | "manual";
 
+// Locurile din Overture nu au osmId; cele din OSM / lista manuala au osmId si sourceId (vezi scripts/scrape-places.mjs).
 type GeoFeature = {
   geometry: { coordinates: [number, number] };
   properties: {
-    osmId: string;
+    osmId?: string;
+    sourceId?: string;
+    source?: PlaceSource;
     name: string;
     type: PlaceType;
     address: string | null;
     openingHours: string | null;
     description: string | null;
+    website?: string | null;
+    permanentlyClosed?: boolean;
   };
 };
+
+// Locul existent dupa osmId sau, daca nu are, dupa sourceId.
+async function findExisting(ctx: MutationCtx, p: GeoFeature["properties"]) {
+  if (p.osmId) {
+    const byOsm = await ctx.db.query("places").withIndex("by_osmId", (q) => q.eq("osmId", p.osmId)).first();
+    if (byOsm) return byOsm;
+  }
+  if (p.sourceId) {
+    return await ctx.db.query("places").withIndex("by_sourceId", (q) => q.eq("sourceId", p.sourceId)).first();
+  }
+  return null;
+}
 
 // Aceeasi regula ca `validate` din reviews.ts (acolo nu e exportata, iar fisierul nu e al acestui modul):
 // exact cele 5 criterii, fiecare un numar intreg intre 1 si 5.
 function validateRatings(ratings: Record<string, unknown>, where: string) {
   const keys = Object.keys(ratings);
   if (keys.length !== KEYS.length || !KEYS.every((k) => k in ratings)) {
-    throw new Error(`Date de test invalide (${where}): criteriile trebuie sa fie exact ${KEYS.join(", ")}`);
+    fail(`Date de test invalide (${where}): criteriile trebuie să fie exact ${KEYS.join(", ")}`);
   }
   for (const k of KEYS) {
     const x = ratings[k];
     if (typeof x !== "number" || !Number.isInteger(x) || x < 1 || x > 5) {
-      throw new Error(`Date de test invalide (${where}): rating ${k} = ${String(x)} (trebuie intreg intre 1 si 5)`);
+      fail(`Date de test invalide (${where}): rating ${k} = ${String(x)} (trebuie să fie întreg între 1 și 5)`);
     }
   }
 }
@@ -64,16 +87,27 @@ export const places = internalMutation({
     let skipped = 0;
     for (const f of (geo as { features: GeoFeature[] }).features) {
       const p = f.properties;
-      const existing = await ctx.db
-        .query("places")
-        .withIndex("by_osmId", (q) => q.eq("osmId", p.osmId))
-        .first();
+      if (!p.osmId && !p.sourceId) fail(`Loc fără osmId și fără sourceId în GeoJSON: ${p.name}`);
+      const existing = await findExisting(ctx, p);
       if (existing) {
-        // Singura actualizare a unui loc existent: adresa se completeaza (ex. "Strada X" -> "Strada X 22") doar daca
-        // cea noua o prelungeste pe cea din BD. O adresa schimbata de un admin (places:update) nu e suprascrisa.
+        // Un loc existent nu e suprascris. Se completeaza doar: adresa, daca cea noua o prelungeste pe cea din BD
+        // (ex. "Strada X" -> "Strada X 22"; o adresa schimbata de un admin nu se atinge), si campurile de sursa
+        // (source, sourceId, website, permanentlyClosed) care lipsesc cu totul.
+        const patch: {
+          address?: string;
+          source?: PlaceSource;
+          sourceId?: string;
+          website?: string;
+          permanentlyClosed?: boolean;
+        } = {};
         const next = p.address ?? "";
-        if (next !== existing.address && next.startsWith(existing.address)) {
-          await ctx.db.patch("places", existing._id, { address: next });
+        if (next !== existing.address && next.startsWith(existing.address)) patch.address = next;
+        if (existing.source === undefined && p.source) patch.source = p.source;
+        if (existing.sourceId === undefined && p.sourceId) patch.sourceId = p.sourceId;
+        if (existing.website === undefined && p.website) patch.website = p.website;
+        if (existing.permanentlyClosed === undefined && p.permanentlyClosed === true) patch.permanentlyClosed = true;
+        if (Object.keys(patch).length > 0) {
+          await ctx.db.patch("places", existing._id, patch);
           updated++;
         } else {
           skipped++;
@@ -82,7 +116,7 @@ export const places = internalMutation({
       }
       const [lng, lat] = f.geometry.coordinates;
       await ctx.db.insert("places", {
-        osmId: p.osmId,
+        ...(p.osmId ? { osmId: p.osmId } : {}),
         name: p.name,
         type: p.type,
         address: p.address ?? "",
@@ -92,6 +126,10 @@ export const places = internalMutation({
         openingHours: p.openingHours ?? "",
         avgRatings: { crowdedness: 0, outlets: 0, quietness: 0, wifi: 0, safety: 0 },
         reviewCount: 0,
+        ...(p.source ? { source: p.source } : {}),
+        ...(p.sourceId ? { sourceId: p.sourceId } : {}),
+        ...(p.website ? { website: p.website } : {}),
+        ...(p.permanentlyClosed === true ? { permanentlyClosed: true } : {}),
       });
       added++;
     }
@@ -106,12 +144,12 @@ export const testData = internalMutation({
     const usernames = new Set(testFile.users.map((u) => u.username));
     testFile.reviews.forEach((r, i) => {
       const where = `recenzia #${i + 1}, ${r.username} la ${r.placeOsmId}`;
-      if (!usernames.has(r.username)) throw new Error(`Date de test invalide (${where}): utilizator inexistent in fisier`);
+      if (!usernames.has(r.username)) fail(`Date de test invalide (${where}): utilizator inexistent în fișier`);
       validateRatings(r.ratings, where);
       if (typeof r.comment === "string" && r.comment.length > 2000) {
-        throw new Error(`Date de test invalide (${where}): comentariu prea lung`);
+        fail(`Date de test invalide (${where}): comentariu prea lung`);
       }
-      if (!Number.isFinite(r.createdAt)) throw new Error(`Date de test invalide (${where}): createdAt lipsa`);
+      if (!Number.isFinite(r.createdAt)) fail(`Date de test invalide (${where}): createdAt lipsă`);
     });
 
     // 1. utilizatorii fictivi (o singura data, dupa testUsername)
@@ -159,13 +197,14 @@ export const testData = internalMutation({
 
     for (const placeId of touched) await recompute(ctx, placeId);
     if (missingPlace > 0 && added === 0) {
-      throw new Error("Locurile nu sunt in BD. Rulati intai: npx convex run importData:places");
+      fail("Locurile nu sunt în baza de date. Rulați întâi: npx convex run importData:places");
     }
     return { users: userIds.size, reviews: added, placesUpdated: touched.size, reviewsWithoutPlace: missingPlace };
   },
 });
 
-// Sterge TOTI utilizatorii fictivi din BD (cei cu testUsername setat), nu doar cei din fisierul curent:
+// Sterge TOTI utilizatorii fictivi din BD (cei cu testUsername setat), cu recenziile, favoritele si check-in-urile lor,
+// nu doar cei din fisierul curent:
 // dupa o regenerare cu alta samanta, utilizatorii vechi ar ramane altfel in BD, cu recenziile lor.
 // Utilizatorii reali nu au testUsername si nu sunt atinsi.
 export const clearTestData = internalMutation({
@@ -174,6 +213,7 @@ export const clearTestData = internalMutation({
     const touched = new Set<Id<"places">>();
     let users = 0;
     let reviews = 0;
+    let checkIns = 0;
     const testUsers = await ctx.db
       .query("users")
       .withIndex("by_testUsername", (q) => q.gt("testUsername", ""))
@@ -187,10 +227,19 @@ export const clearTestData = internalMutation({
       for (const f of await ctx.db.query("favorites").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1000)) {
         await ctx.db.delete("favorites", f._id);
       }
+      // check-in-urile fictive; cele active scad contorul locului (checkInsNow)
+      for (const c of await ctx.db.query("checkIns").withIndex("by_user", (q) => q.eq("userId", user._id)).take(1000)) {
+        if (c.endedAt === undefined) {
+          const place = await ctx.db.get("places", c.placeId);
+          if (place) await ctx.db.patch("places", c.placeId, { checkInsNow: Math.max(0, (place.checkInsNow ?? 0) - 1) });
+        }
+        await ctx.db.delete("checkIns", c._id);
+        checkIns++;
+      }
       await ctx.db.delete("users", user._id);
       users++;
     }
     for (const placeId of touched) await recompute(ctx, placeId);
-    return { users, reviews, placesUpdated: touched.size };
+    return { users, reviews, checkIns, placesUpdated: touched.size };
   },
 });

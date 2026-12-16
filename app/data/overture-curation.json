@@ -1,0 +1,29 @@
+{
+  "description": "Curatoriere manuala a locurilor din Overture Maps, aplicata de scripts/scrape-places.mjs dupa deduplicare, la fiecare rulare. `exclude`: locuri care nu intra in GeoJSON (duplicate ale unor locuri OSM sau puncte gresite; ajung in overture-review.json cu motivul). `overrides`: nume/adresa corectate (inainte de deduplicare). Numele cu majuscule (ex. TED'S COFFEE CO.) se corecteaza automat.",
+  "exclude": [
+    {"sourceId": "overture/16f7f5ae-398b-42ef-953c-80c7c9572c6b", "reason": "duplicat al lui Kahve Dünyası din OSM (7 m)"},
+    {"sourceId": "overture/3494f4b1-2870-437b-98c9-3b519767c958", "reason": "al doilea punct pentru Biblioteca Academiei Române; se păstrează cel de la Calea Victoriei 125"},
+    {"sourceId": "overture/18bf546d-a476-44b0-8c20-3344e4686148", "reason": "punct greșit pentru sediul central al Bibliotecii Metropolitane (la 22 m de Biblioteca Ion Neculce); sediul există în OSM"},
+    {"sourceId": "overture/2733e596-f67d-45f7-af56-c1b1d7606285", "reason": "aceeași filială ca „Biblioteca pentru copii și Tineret” din OSM (22 m)"},
+    {"sourceId": "overture/b223ff40-53b8-414a-8137-6734e6756af5", "reason": "duplicat al filialei George Coșbuc din OSM (11 m)"},
+    {"sourceId": "overture/f59082a3-97a1-4cab-9ab1-1b373878c8fb", "reason": "duplicat al filialei Ioan Slavici din OSM (108 m)"},
+    {"sourceId": "overture/40812001-da53-4e5b-96cd-5e3eb2205eb7", "reason": "duplicat al filialei Otilia Cazimir din OSM (91 m)"},
+    {"sourceId": "overture/e9245548-3d74-497e-a106-eca67a096c0f", "reason": "duplicat al filialei Alexandru Macedonski din OSM (140 m)"},
+    {"sourceId": "overture/c27961a0-53c0-4c17-986f-80954acf4169", "reason": "același loc ca în OSM (375 m distanță)"},
+    {"sourceId": "overture/06f2e27a-e61e-4652-bea0-c3235dd151d5", "reason": "punct greșit; Biblioteca Națională a României există în OSM (689 m)"},
+    {"sourceId": "overture/7a8a8133-63a3-48e4-a851-226b46f457e8", "reason": "punct greșit lângă Herăstrău; BCU Carol I există în OSM"},
+    {"sourceId": "overture/a0c4845f-e9aa-4403-a0a8-437f29ce1825", "reason": "punct greșit; BCU există în OSM"},
+    {"sourceId": "overture/e964096f-51db-4069-ab99-e7ca1151818f", "reason": "duplicat al nodului OSM al filialei Lucian Blaga"},
+    {"sourceId": "overture/4b85c169-0b0f-4db5-9e59-7e594602fe7a", "reason": "catedră, nu bibliotecă de studiu (la 11 m de Biblioteca SNSPA)"},
+    {"sourceId": "overture/84c5bc48-b335-4f08-bc30-31542d0bbc96", "reason": "probabil duplicat al Starbucks din OSM din Gara de Nord (155 m, aceeasi cladire)"},
+    {"sourceId": "overture/b76b002f-e8fc-480b-aa64-022b91efbb45", "reason": "probabil duplicat al Starbucks din OSM din AFI Cotroceni (199 m, acelasi mall)"}
+  ],
+  "overrides": [
+    {"sourceId": "overture/7cb8382c-54f0-4a05-a18c-fe85acfb9561", "name": "Biblioteca Academiei de Studii Economice"},
+    {"sourceId": "overture/ea73bdcc-1073-4029-b651-4483dfa84b10", "name": "Biblioteca Gheorghe Șincai"},
+    {"sourceId": "overture/4d3959bc-727a-4011-bec5-bcef1ec40508", "address": "Strada Ziduri Moși 23"},
+    {"sourceId": "overture/c902df64-085a-4d19-90ac-f9639b1edf0b", "address": "Pipera Plaza, Bulevardul Pipera 1"},
+    {"sourceId": "overture/84c5bc48-b335-4f08-bc30-31542d0bbc96", "address": "Piața Gării de Nord 1-3"},
+    {"sourceId": "overture/ef8a90a6-2c33-43a0-8126-dc241133cb2a", "address": "Calea Victoriei 125"}
+  ]
+}
