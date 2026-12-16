@@ -36,5 +36,5 @@ Documentația o scriem toți: fiecare secțiune are un responsabil și a fost sc
    - Documentația: cine scrie și cum
    - Identificarea riscurilor
 4. **Testare**
-   - Mediul de test, cazurile de test, testele automate (57) și colecția Postman (129 de cereri), lista de bug-uri, rundele de testare
+   - Mediul de test, cazurile de test, testele automate (58) și colecția Postman (129 de cereri), lista de bug-uri, rundele de testare
 5. **Ghid de utilizare**

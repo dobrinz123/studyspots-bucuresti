@@ -77,7 +77,7 @@ Ca să scrii recenzii, să salvezi favorite și să faci check-in ai nevoie de u
 
 - **Cont nou:** *Intră în cont* → *Creează cont* → alege un username (3–30 de caractere: litere fără diacritice, cifre, `.`, `_`, `-`; prefixul `test_` e rezervat) și o parolă de cel puțin 10 caractere, scrie parola încă o dată → *Creează cont*. Parolele prea comune sunt refuzate („Parola e prea comună, alege alta.”), la fel cele care încep sau se termină cu spațiu.
 - **Autentificare:** *Intră în cont* → username și parolă → *Intră*. Dacă greșești parola, apare „Username sau parolă greșită.” (mesajul e același și dacă username-ul nu există). După aproximativ 5 încercări într-un minut apare „Prea multe încercări. Mai încearcă peste N secunde.”, iar contul se deblochează după cam un minut.
-- **Deconectare:** butonul *Ieșire* din meniul contului. Fereastra de autentificare se închide și cu tasta Escape.
+- **Deconectare:** butonul *Ieșire* din meniul contului. Fereastra de autentificare se închide și cu tasta Escape; tot Escape închide panoul unui loc (nu și când scrii într-un câmp de formular).
 
 ![Fereastra de autentificare](capturi/05-intra-in-cont.png)
 
@@ -101,7 +101,7 @@ Deschide detaliile unui loc și coboară la secțiunea **Recenzii**.
 
 Dacă ai făcut check-in la acel loc înainte de recenzie, recenzia ta primește eticheta **Vizită confirmată**. Proprietarul locului poate răspunde la recenzii; răspunsul apare sub recenzie, dar nu poate șterge sau schimba recenzia.
 
-![Recenzii și formularul de recenzie](capturi/12-recenzie.png)
+![Panoul locului Bucharest Hubb cu formularul „Scrie o recenzie”: cinci criterii cu stele, comentariu de 62 de caractere din 2000 și butonul Trimite](capturi/12-recenzie.png)
 
 *Secțiunea Recenzii: lista cu „Vizită confirmată” și formularul cu stele pe cele cinci criterii.*
 
@@ -109,7 +109,7 @@ Dacă ai făcut check-in la acel loc înainte de recenzie, recenzia ta primește
 
 În detaliile unui loc apasă inima (**Favorit**). Locurile salvate au contur auriu pe hartă și apar în pagina **Favorite** din bara de sus, unde ai butoanele *Arată pe hartă* și *Scoate*. O a doua apăsare pe inimă scoate locul din favorite.
 
-![Pagina Favorite](capturi/21-favorite.png)
+![Pagina Favorite cu trei locuri salvate și butoanele „Arată pe hartă” și „Scoate din favorite”](capturi/21-favorite.png)
 
 *Pagina Favorite: locurile salvate, cu „Arată pe hartă” și „Scoate”.*
 
@@ -117,7 +117,7 @@ Dacă ai făcut check-in la acel loc înainte de recenzie, recenzia ta primește
 
 Când ajungi într-un loc, deschide-i detaliile și, în secțiunea **Acum**, apasă **Check-in aici**. Opțional alegi cât de aglomerat e (1 = foarte plin, 5 = aproape gol). Browserul îți cere locația, iar serverul verifică doar dacă ești la **cel mult 150 m** de loc; coordonatele tale **nu se salvează**, doar distanța. Ceilalți văd doar câți studenți sunt acolo acum (și media aglomerării raportate), nu și cine. Check-in-ul durează **2 ore** și expiră singur; ai un singur check-in activ, iar unul nou îl închide pe cel vechi. Apasă **Check-out** când pleci (și din meniul contului).
 
-![Check-in la un loc](capturi/13-check-in.png)
+![Panoul Bibliotecii „Ienăchiță Văcărescu” după check-in: „1 student aici acum”, „Ești aici de la 16:29 (expiră la 18:29)” și butonul Check-out; sus, insigna „Aici: …”](capturi/13-check-in.png)
 
 *Secțiunea Acum: „N studenți aici acum”, ora de început și de expirare, butonul Check-out.*
 
@@ -132,7 +132,7 @@ Dacă nu vrei să apeși de fiecare dată, activează **Check-in automat** din m
 
 Funcționează doar cât pagina e deschisă și browserul are acces la locație. Îl oprești oricând din același comutator.
 
-![Check-in automat în meniul contului](capturi/14-check-in-automat.png)
+![Meniul contului cu comutatorul „Check-in automat” pornit; mesajul roșu apare când browserul a refuzat accesul la locație](capturi/14-check-in-automat.png)
 
 *Meniul contului, cu comutatorul „Check-in automat” și explicația lui.*
 
@@ -140,7 +140,7 @@ Funcționează doar cât pagina e deschisă și browserul are acces la locație.
 
 Ai găsit o adresă greșită, un program vechi sau un pin pus aiurea? Deschide detaliile locului → **Propune o modificare**. Poți schimba numele, tipul, adresa, descrierea, programul și site-ul și poți **muta pinul**: apasă pe hartă unde e locul de fapt (apare un pin fantomă și distanța față de poziția veche; cel mult 2 km). Adaugă un mesaj și apasă **Trimite propunerea**. Se trimit doar câmpurile schimbate; poți avea o singură propunere în așteptare pe loc. Un administrator o verifică: dacă o aprobă, locul se schimbă pentru toți; dacă o respinge, vezi motivul în **Contul meu → Cererile mele de modificare**.
 
-![Formularul „Propune o modificare”](capturi/15-propune-modificare.png)
+![Formularul „Propune o modificare” pentru Biblioteca Chimiei, cu pin fantomă pe hartă și „mutare de 204 m”](capturi/15-propune-modificare.png)
 
 *Formularul de propunere, cu câmpurile locului și mutarea pinului pe hartă.*
 
@@ -148,7 +148,7 @@ Ai găsit o adresă greșită, un program vechi sau un pin pus aiurea? Deschide 
 
 Pagina **Contul meu** are: check-in-ul activ și **istoricul** tău (cu *Șterge istoricul*, după confirmare), **cererile mele de modificare** și **cererile mele de revendicare**, fiecare cu starea (în așteptare, aprobată, respinsă) și motivul respingerii.
 
-![Pagina Contul meu](capturi/20-contul-meu.png)
+![Pagina Contul meu: check-in activ, istoric și cererile de modificare cu starea Respinsă (cu motiv) și Aprobată](capturi/20-contul-meu.png)
 
 *Contul meu: check-in-uri, cereri de modificare și de revendicare.*
 
@@ -160,7 +160,7 @@ Dacă administrezi o cafenea, o bibliotecă sau un spațiu de coworking de pe ha
 2. scrie funcția ta în local și un contact (telefon sau e-mail) – mesajul trebuie să aibă între 10 și 1000 de caractere – și trimite cererea;
 3. administratorul o verifică; vezi starea ei (în așteptare, aprobată sau respinsă, cu motivul) în **Contul meu**.
 
-![Revendicarea unui loc](capturi/18-revendicare.png)
+![Formularul de revendicare a locului Ambient Cafe: funcția în local, contact și contorul 70/1000](capturi/18-revendicare.png)
 
 *Formularul „Revendică locul”.*
 
@@ -172,7 +172,7 @@ După aprobare apare pagina **Locurile mele**, unde poți:
 
 Numele, adresa și poziția nu se schimbă direct: le propui cu **Propune o modificare**, iar administratorul decide. Nu poți șterge sau modifica recenziile.
 
-![Pagina Locurile mele](capturi/19-locurile-mele.png)
+![Pagina Locurile mele: anunț, „Închis temporar”, patru cifre de statistică și graficul notei generale pe săptămâni](capturi/19-locurile-mele.png)
 
 *Locurile mele: formularul de editare și statisticile locului.*
 
@@ -197,7 +197,7 @@ Sus ai **filtrele**: tipul de loc, criteriul și numărul minim de recenzii. Tip
 | Check-in-uri: zilele săptămânii | în ce zile se fac cele mai multe check-in-uri |
 | Cele mai pline locuri acum | locurile cu cei mai mulți studenți cu check-in activ în acest moment (nu există pe datele demonstrative) |
 
-![Statistici: check-in-uri](capturi/22-statistici-check-in.png)
+![Statistici: ocuparea pe ore, zilele săptămânii și cele mai pline locuri acum](capturi/22-statistici-check-in.png)
 
 *Secțiunea Check-in-uri: ocuparea pe ore, zilele săptămânii și cele mai pline locuri acum.*
 
@@ -211,7 +211,7 @@ Sus ai **filtrele**: tipul de loc, criteriul și numărul minim de recenzii. Tip
 
 Un cont devine administrator doar din consola Convex (`npx convex run admin:makeAdmin '{"userId":"<id>"}'`), nu din aplicație. Administratorul vede în bara de sus pagina **Admin** (cu numărul cererilor în așteptare) și insigna „admin”.
 
-![Admin: cereri de modificare](capturi/16-admin-cereri.png)
+![Pagina Administrare, fila „Cereri de modificare”: tabelul Câmp / Acum / Propus, „Mutare de 204 m”, câmpul Motiv și butoanele Respinge și Aprobă](capturi/16-admin-cereri.png)
 
 *Admin → Cereri de modificare: valorile „acum” și „propus”, motiv opțional, Respinge / Aprobă.*
 
@@ -224,7 +224,7 @@ Pagina **Admin** are patru file:
 
 **Pe hartă**, administratorul poate: **adăuga un loc** (*Adaugă loc* → click pe hartă unde este locul → nume, tip, adresă, program, descriere, site → salvează), **edita** un loc (inclusiv „închis temporar” și „închis definitiv”), **muta** un loc (pinul nou apare cu distanța față de cel vechi) și **șterge** un loc (după confirmare; se șterg și recenziile, favoritele, check-in-urile și cererile lui, în fundal).
 
-![Admin: editarea unui loc](capturi/17-admin-loc.png)
+![Panoul „Editează locul” al administratorului: nume, tip, adresă, descriere, program, site și „Alege poziția nouă pe hartă”](capturi/17-admin-loc.png)
 
 *Editarea unui loc de către administrator, cu acțiunile de mutare și ștergere.*
 

@@ -2,7 +2,7 @@
 
 Proiect ISI – aplicație web GIS pentru găsirea locurilor de învățat din București (biblioteci, cafenele, coworking): **197 de locuri** din OpenStreetMap, lista echipei și Overture Maps, cu recenzii pe 5 criterii de studiu, filtre, cel mai apropiat loc și traseu pe străzi, favorite, **check-in** (manual la ≤ 150 m și automat, opțional) pentru ocuparea „acum”, **proprietari** de locuri (revendicare aprobată de admin), **propuneri de modificare** aprobate de admin, modul administrator și un dashboard de statistici (inclusiv ocuparea pe ore din check-in-uri).
 
-Stack: React 19 + TypeScript + Vite, ArcGIS Maps SDK for JavaScript, Convex (bază de date, funcții server, autentificare, funcții programate), Chart.js. Testare: 57 de teste automate (vitest + convex-test) și colecția Postman (129 de cereri).
+Stack: React 19 + TypeScript + Vite, ArcGIS Maps SDK for JavaScript, Convex (bază de date, funcții server, autentificare, funcții programate), Chart.js. Testare: 58 de teste automate (vitest + convex-test) și colecția Postman (129 de cereri).
 
 Echipa: Dobrin David Marius 342C5 (lider), Rusu Andrei Alexandru 342C5, Susai Florian 342C5.
 
@@ -70,7 +70,7 @@ npx convex dev        # prima data: login + creeaza deployment (sau backend loca
 
 ```powershell
 npx convex run importData:places     # cele 197 de locuri din GeoJSON (se poate rula de mai multe ori, fără duplicate)
-npx convex run importData:testData   # opțional: 46 de utilizatori, 670 de recenzii și 1927 de check-in-uri FICTIVE, pentru filtre și dashboard
+npx convex run importData:testDataChunked   # opțional (în felii de 250, idempotent): 46 de utilizatori, 670 de recenzii și 1927 de check-in-uri FICTIVE, pentru filtre și dashboard
 npm run dev                          # http://localhost:5173
 ```
 
@@ -83,7 +83,7 @@ npm run dev                          # http://localhost:5173
 
 ```powershell
 cd app
-npm test                  # 57 de teste automate (vitest + convex-test, 9 fișiere în convex/*.test.ts), fără rețea și fără backend pornit
+npm test                  # 58 de teste automate (vitest + convex-test, 9 fișiere în convex/*.test.ts), fără rețea și fără backend pornit
 ./postman/run.sh          # colecția Postman (129 de cereri, 211 de aserțiuni) pe backend-ul local, cu Postman CLI; vezi app/postman/README.md
 ```
 

@@ -241,7 +241,7 @@ Colecția Postman (B12, `app/postman/`) acoperă acest API: 129 de cereri, 211 d
 
 **Statistici** (`stats.ts`): `stats:dashboard` (public; locuri cu recenzii și medii pe criterii, locuri pe tip, recenzori distincți, recenzii pe săptămână – luni, ora Bucureștiului – și `truncated`) și `stats:place` (proprietarul locului sau admin; `placeId` → notele pe săptămâni, `checkIns` pe ore și zile, media tipului ca reper).
 
-**Funcții interne** (doar din CLI sau dashboard-ul Convex): `admin:makeAdmin` (`userId`), `importData:places`, `importData:testData`, `importData:clearTestData`, `users:createUser`.
+**Funcții interne** (doar din CLI sau dashboard-ul Convex): `admin:makeAdmin` (`userId`), `importData:places`, `importData:testData` (argumente opționale `part`, `from`, `limit`), `importData:testDataChunked` (acțiune care rulează `testData` în felii de 250, idempotent; varianta recomandată, fiindcă ~2700 de scrieri într-o singură tranzacție pot depăși limita de operații pe un mediu încărcat, BUG-22), `importData:clearTestData`, `users:createUser`.
 
 Servicii externe folosite de client: ArcGIS Online (harta de bază `arcgis/light-gray`, doar când există cheia `VITE_ARCGIS_API_KEY`; serviciul de rutare pentru traseu, tot cu cheie) și Geolocation API al browserului. Scraper-ul (rulat de echipă, nu de aplicație) folosește Overpass API și fișierele publice Overture Maps.
 
@@ -362,7 +362,7 @@ Prioritate: **Mare** = obligatoriu pentru demo (MVP), **Medie** = important, **M
 | Bază de date | Schema Convex (7 tabele), indecși, reguli de integritate, diagrama ER | B1 | Dobrin David Marius | Mare |
 | API | Funcții pentru locuri: listare, GeoJSON, filtrare, cel mai apropiat loc, CRUD admin, ștergere în loturi | B5, B8, B9 | Dobrin David Marius | Mare |
 | API | Funcții pentru recenzii (validare 1–5, recalculare, editare, ștergere, moderare, răspuns) și favorite | B6, B7 | Dobrin David Marius | Mare |
-| API | Testarea funcțiilor: colecția Postman (129 de cereri) + 57 de teste automate (vitest) | B12 | Dobrin David Marius | Medie |
+| API | Testarea funcțiilor: colecția Postman (129 de cereri) + 58 de teste automate (vitest) | B12 | Dobrin David Marius | Medie |
 | Hartă | Inițializarea hărții ArcGIS centrată pe București, afișarea locurilor în `GraphicsLayer` | F1, F2 | Rusu Andrei Alexandru | Mare |
 | Hartă | Simboluri pe tip, stări (închis, favorit, studenți acum) și legendă | F3 | Rusu Andrei Alexandru | Medie |
 | Hartă | Panou de detalii la click pe un loc | F4 | Rusu Andrei Alexandru | Mare |
@@ -473,7 +473,7 @@ Aplicația este o aplicație web scrisă integral în **TypeScript**: frontend R
 - **Chart.js** – graficele din dashboard.
 - **Geolocation API** (browser) – poziția utilizatorului (cel mai apropiat loc, check-in, check-in automat).
 - **OpenStreetMap** (Overpass API) și **Overture Maps Places** (DuckDB pe GeoParquet) – sursele locurilor, aduse în GeoJSON de scripturi Node.js (scraper-ul).
-- **Teste:** `vitest` + `convex-test` (57 de teste backend), colecția Postman rulată cu Postman CLI.
+- **Teste:** `vitest` + `convex-test` (58 de teste backend), colecția Postman rulată cu Postman CLI.
 - Instrumente: Git / GitHub, Trello, Docmost, PlantUML pentru diagrame, oxlint.
 
 ## Specifice
@@ -487,7 +487,7 @@ Aplicația este o aplicație web scrisă integral în **TypeScript**: frontend R
 - Administrarea locurilor: click pe hartă pentru coordonate (`pages/mapTool.ts`), formular pentru atribute, mutațiile `places:create|update|remove` cu verificarea rolului pe server.
 - Stocarea utilizatorilor și a parolelor: Convex Auth (hash-ul parolei și token-ul JWT sunt gestionate de bibliotecă); politica de username este proprie (`auth.ts`).
 - Recalcularea mediilor: în mutațiile `reviews:add` și `reviews:remove`, în aceeași tranzacție, peste toate recenziile locului.
-- Importul datelor: `scripts/scrape-places.mjs` (Node.js, cu `osm-to-geojson.mjs` pentru partea OSM) produce GeoJSON-ul, apoi `npx convex run importData:places` îl încarcă în tabela `places`; `scripts/generate-test-data.mjs` + `importData:testData` pentru recenziile și check-in-urile de test.
+- Importul datelor: `scripts/scrape-places.mjs` (Node.js, cu `osm-to-geojson.mjs` pentru partea OSM) produce GeoJSON-ul, apoi `npx convex run importData:places` îl încarcă în tabela `places`; `scripts/generate-test-data.mjs` + `importData:testDataChunked` pentru recenziile și check-in-urile de test.
 - Dashboard: query-ul `stats:dashboard` + grafice Chart.js în `dashboard/Dashboard.tsx`; aceeași funcție `computeStats` pe server și pentru datele demonstrative; `checkins:stats` și `stats:place` pentru ocupare.
 - Check-in: verificarea distanței cu Haversine pe server (`geo.ts`, aceeași formulă ca în `places:nearest`), expirarea cu `ctx.scheduler.runAt(expiresAt, …)` și cron la 10 minute (`crons.ts`, `checkins:sweepExpired`); în client, insigna cu numărul de studenți pe marker. Check-in-ul automat folosește `navigator.geolocation.watchPosition` și logica pură din `checkin/autoCheckIn.ts` (testabilă fără browser).
 - Proprietar loc: funcția de autorizare `requirePlaceManager`, folosită de `places:updateByOwner`, `reviews:reply` și `stats:place`.
