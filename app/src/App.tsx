@@ -8,6 +8,9 @@ import AuthPanel from "./AuthPanel";
 import Legend from "./Legend";
 import PlaceDetails from "./PlaceDetails";
 import Sidebar, { type LocateState } from "./Sidebar";
+import RouteCard, { type RouteState } from "./RouteCard";
+import { solveRoute, routeModes, type RouteMode, type RouteResult } from "./routing";
+import { hasApiKey } from "./arcgisConfig";
 import { Icon } from "./icons";
 import Dashboard from "./dashboard/Dashboard";
 import { noFilters, overallScore, type Filters, type LatLng, type Place } from "./placeMeta";
@@ -29,6 +32,8 @@ export default function App() {
   const [locate, setLocate] = useState<LocateState>({ status: "idle" });
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const [distanceReady, setDistanceReady] = useState(geodeticDistanceOperator.isLoaded());
+  const [routeTargetId, setRouteTargetId] = useState<string | null>(null); // loc ales cu "Traseu pana aici"
+  const [routeMode, setRouteMode] = useState<RouteMode>("walk");
 
   const allPlaces = useQuery(api.places.list);
   const filtered = useQuery(api.places.filter, toFilterArgs(filters));
@@ -63,6 +68,39 @@ export default function App() {
 
   const nearestId = distances && sorted.length > 0 ? sorted[0]._id : null;
   const selected = allPlaces?.find((p) => p._id === selectedId) ?? null;
+
+  // destinatia traseului: locul ales explicit, altfel cel mai apropiat loc potrivit
+  const targetId = routeTargetId ?? nearestId;
+  const target = allPlaces?.find((p) => p._id === targetId) ?? null;
+
+  // traseul pe strazi (ArcGIS); se recalculeaza cand se schimba pozitia, destinatia sau modul
+  const routeKey = userLocation && target ? `${userLocation.lat},${userLocation.lng}|${target.lat},${target.lng}|${routeMode}` : null;
+  const [routeResult, setRouteResult] = useState<{ key: string; state: RouteState } | null>(null);
+  useEffect(() => {
+    if (!hasApiKey || !routeKey || !userLocation || !target) return;
+    const controller = new AbortController();
+    solveRoute(userLocation, target, routeMode, controller.signal)
+      .then((result: RouteResult) => setRouteResult({ key: routeKey, state: { status: "ready", result } }))
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setRouteResult({ key: routeKey, state: { status: "error", message: "Nu am putut calcula traseul. Încearcă din nou." } });
+      });
+    return () => controller.abort();
+    // routeKey contine deja pozitia, destinatia si modul, deci ajunge ca dependenta
+  }, [routeKey]);
+
+  const routeState: RouteState = !hasApiKey
+    ? { status: "off" }
+    : routeResult && routeResult.key === routeKey
+      ? routeResult.state
+      : { status: "loading" };
+  const mapRoute = routeState.status === "ready" ? { path: routeState.result.path, color: routeModes[routeMode].color } : null;
+
+  // "Traseu pana aici" din cardul unui loc; daca nu stiu unde esti, intai aflu locatia
+  function routeTo(place: Place) {
+    setRouteTargetId(place._id);
+    if (!userLocation) locateMe();
+  }
 
   // din lista: centrez si apropii harta; de pe harta: doar centrez, ca locul sa nu ramana sub card
   function selectPlace(place: Place, fromMap = false) {
@@ -104,6 +142,7 @@ export default function App() {
   function clearLocation() {
     setUserLocation(null);
     setLocate({ status: "idle" });
+    setRouteTargetId(null);
   }
 
   // cand aflu o pozitie noua, o incadrez pe harta impreuna cu cel mai apropiat loc
@@ -158,13 +197,29 @@ export default function App() {
             onLocate={locateMe}
             onPickOnMap={() => setLocate({ status: "picking" })}
             onClearLocation={clearLocation}
+            routeCard={
+              userLocation &&
+              target && (
+                <RouteCard
+                  target={target}
+                  isNearest={target._id === nearestId}
+                  straightKm={distances?.get(target._id)}
+                  mode={routeMode}
+                  onModeChange={setRouteMode}
+                  route={routeState}
+                  onSelectTarget={() => selectPlace(target)}
+                  onBackToNearest={() => setRouteTargetId(null)}
+                />
+              )
+            }
           />
 
           <div className="map-area">
             <MapView
               places={sorted}
               selectedId={selectedId}
-              nearestId={nearestId}
+              targetId={userLocation ? targetId : null}
+              route={mapRoute}
               userLocation={userLocation}
               pickMode={locate.status === "picking"}
               focus={focus}
@@ -179,6 +234,9 @@ export default function App() {
                 place={selected}
                 distanceKm={distances?.get(selected._id)}
                 isNearest={selected._id === nearestId}
+                isRouteTarget={userLocation !== null && selected._id === targetId}
+                canRoute={hasApiKey}
+                onRoute={() => routeTo(selected)}
                 onClose={() => setSelectedId(null)}
               />
             )}
