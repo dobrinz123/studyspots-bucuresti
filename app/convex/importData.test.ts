@@ -2,9 +2,10 @@
 // Teste pentru importul datelor initiale (D9 + D6): deduplicare dupa osmId / sourceId, completarea campurilor de
 // sursa fara suprascriere, clearTestData cu check-in-uri. Foloseste fisierele reale din public/data si data/.
 import { describe, expect, it, vi } from "vitest";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { setup, insertPlace } from "./test.setup";
 import geo from "../public/data/study-places.geojson";
+import testFile from "../data/test-data.json";
 
 // vitest nu stie sa importe fisiere .geojson (vitest.config.ts nu are un plugin pentru ele; Convex le include in bundle ca JSON),
 // asa ca modulul se inlocuieste cu continutul real al fisierului, citit ca text (?raw). Acelasi lucru pentru importData.ts.
@@ -78,7 +79,31 @@ describe("importData:places", () => {
 });
 
 describe("importData:testData / clearTestData", () => {
-  it("importa datele de test si le sterge cu tot cu check-in-uri", async () => {
+  it("importa check-in-urile fictive o singura data si toate sunt incheiate", async () => {
+    const t = setup();
+    await t.mutation(internal.importData.places, {});
+    const first = await t.mutation(internal.importData.testData, {});
+    expect(first.checkIns).toBe(testFile.checkIns.length);
+    expect(first.checkInsWithoutPlace).toBe(0);
+    const second = await t.mutation(internal.importData.testData, {});
+    expect(second.checkIns).toBe(0); // idempotent
+    expect(second.reviews).toBe(0);
+
+    await t.run(async (ctx) => {
+      const rows = await ctx.db.query("checkIns").collect();
+      expect(rows).toHaveLength(testFile.checkIns.length);
+      expect(rows.every((r) => r.endedAt !== undefined && r.endedAt >= r.createdAt)).toBe(true);
+      // contorul "acum" ramane neatins
+      const places = await ctx.db.query("places").collect();
+      expect(places.every((p) => (p.checkInsNow ?? 0) === 0)).toBe(true);
+    });
+    // check-in-urile se vad in statisticile publice (care numara si check-in-urile incheiate)
+    const st = await t.query(api.checkins.stats, {});
+    expect(st.total).toBe(testFile.checkIns.length);
+    expect(st.busiestNow).toEqual([]);
+  }, 60_000);
+
+  it("importa datele de test si le sterge cu tot cu check-in-uri", { timeout: 60_000 }, async () => {
     const t = setup();
     await t.mutation(internal.importData.places, {});
     const td = await t.mutation(internal.importData.testData, {});
@@ -99,7 +124,7 @@ describe("importData:testData / clearTestData", () => {
 
     const cleared = await t.mutation(internal.importData.clearTestData, {});
     expect(cleared.users).toBe(td.users);
-    expect(cleared.checkIns).toBe(2);
+    expect(cleared.checkIns).toBe(td.checkIns + 2); // cele importate + cele 2 ale utilizatorului fictiv
 
     await t.run(async (ctx) => {
       expect(await ctx.db.get("users", testUserId)).toBeNull();

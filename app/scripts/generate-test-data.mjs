@@ -13,7 +13,9 @@
 // Reguli respectate (vezi docs/Documentație proiect/Documentație funcțională și tehnică.md):
 //  - fiecare criteriu e un intreg 1–5;
 //  - un utilizator are cel mult o recenzie per loc;
-//  - crowdedness: 1 = mereu plin, 5 = de obicei gol.
+//  - crowdedness: 1 = mereu plin, 5 = de obicei gol;
+//  - check-in-urile (checkIns) folosesc un generator SEPARAT (SEED + 1), ca users si reviews sa ramana identice
+//    cu cele generate inainte de check-in-uri; toate sunt incheiate (endedAt), deci "acum" ramane real.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
@@ -148,20 +150,100 @@ for (const place of places) {
 }
 reviews.sort((a, b) => a.createdAt - b.createdAt);
 
+// ---- Check-in-uri fictive (D10): generator pseudo-aleator separat ----
+const rand2 = rng(SEED + 1);
+const pick2 = (arr) => arr[Math.floor(rand2() * arr.length)];
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+// Decalajul Bucurestiului fata de UTC (ora de vara UE: ultima duminica din martie / octombrie, 01:00 UTC); aceeasi regula ca in src/dashboard/stats.ts.
+function lastSunday(year, month) {
+  const lastDay = Date.UTC(year, month + 1, 0);
+  return lastDay - new Date(lastDay).getUTCDay() * DAY;
+}
+function bucharestOffset(t) {
+  const year = new Date(t).getUTCFullYear();
+  const summer = t >= lastSunday(year, 2) + HOUR && t < lastSunday(year, 9) + HOUR;
+  return (summer ? 3 : 2) * HOUR;
+}
+// Greutatea orei de sosire (ora Romaniei): varfuri 10–14 si 16–20.
+const HOUR_WEIGHT = { 8: 1, 9: 2, 10: 5, 11: 7, 12: 7, 13: 6, 14: 4, 15: 3, 16: 6, 17: 8, 18: 8, 19: 6, 20: 3, 21: 1.5, 22: 0.5 };
+const hourEntries = Object.entries(HOUR_WEIGHT).map(([h, w]) => [Number(h), w]);
+const hourTotal = hourEntries.reduce((a, [, w]) => a + w, 0);
+function pickHour() {
+  let x = rand2() * hourTotal;
+  for (const [h, w] of hourEntries) if ((x -= w) < 0) return h;
+  return 12;
+}
+// Popularitatea unui loc: tipul (biblioteci si coworking mai cautate) x o abatere proprie, ridicata la patrat.
+const placeWeight = places.map((p) => ({ p, w: POPULARITY[p.type] * (0.3 + rand2() * 1.7) ** 2 }));
+const weightTotal = placeWeight.reduce((a, x) => a + x.w, 0);
+function pickPlace() {
+  let x = rand2() * weightTotal;
+  for (const { p, w } of placeWeight) if ((x -= w) < 0) return p;
+  return placeWeight[0].p;
+}
+const lastEnd = new Map(); // un student nu poate fi la doua locuri deodata
+const checkIns = [];
+for (let day = Math.floor(SINCE / DAY) * DAY; day <= UNTIL; day += DAY) {
+  const dow = (new Date(day).getUTCDay() + 6) % 7; // 0 = luni
+  const progress = (day - SINCE) / (UNTIL - SINCE);
+  // zilele lucratoare mai multe, mai ales spre sesiune (crestere pana la ~2,2x)
+  const lambda = (dow < 5 ? 45 : dow === 5 ? 20 : 14) * (0.6 + 1.6 * progress ** 1.5);
+  let n = 0;
+  let p = 1;
+  const L = Math.exp(-lambda / 4); // Poisson in 4 pasi, ca sa nu iasa exp(-lambda) subnormal
+  for (let k = 0; k < 4; k++) {
+    n += (() => {
+      let c = 0;
+      p = 1;
+      do {
+        c++;
+        p *= rand2();
+      } while (p > L);
+      return c - 1;
+    })();
+  }
+  for (let i = 0; i < n; i++) {
+    const hour = pickHour();
+    const minute = Math.floor(rand2() * 60);
+    const localMidnight = day + 0; // ziua UTC; ora locala se transforma in UTC cu decalajul zilei
+    const guess = localMidnight + hour * HOUR + minute * 60_000;
+    const createdAt = guess - bucharestOffset(guess - 2 * HOUR);
+    if (createdAt < SINCE || createdAt > UNTIL) continue;
+    const user = pick2(students);
+    if ((lastEnd.get(user.username) ?? 0) > createdAt) continue;
+    const place = pickPlace();
+    const durationMin = 30 + Math.floor(rand2() * 91); // 30 min – 2 h
+    const endedAt = createdAt + durationMin * 60_000;
+    lastEnd.set(user.username, endedAt);
+    const peak = (hour >= 10 && hour <= 13) || (hour >= 16 && hour <= 19);
+    const entry = { username: user.username, placeOsmId: place.osmId, createdAt, endedAt };
+    if (rand2() < 0.7) {
+      // 1 = foarte plin ... 5 = aproape gol; la orele de varf mai plin
+      entry.crowdNow = Math.min(5, Math.max(1, Math.round((peak ? 2.2 : 3.8) + (rand2() + rand2() - 1) * 1.6)));
+    }
+    entry.auto = rand2() < 0.2;
+    entry.distanceM = entry.auto ? 20 + Math.floor(rand2() * 120) : 3 + Math.floor(rand2() * 100);
+    checkIns.push(entry);
+  }
+}
+checkIns.sort((a, b) => a.createdAt - b.createdAt);
+
 const out = {
   description: "Date de test FICTIVE pentru StudySpots București (D6). Nu sunt recenzii reale.",
   generator: { script: "scripts/generate-test-data.mjs", seed: SEED, since: new Date(SINCE).toISOString(), until: new Date(UNTIL).toISOString() },
-  counts: { users: users.length, reviews: reviews.length, reviewedPlaces: new Set(reviews.map((r) => r.placeOsmId)).size },
+  counts: { users: users.length, reviews: reviews.length, reviewedPlaces: new Set(reviews.map((r) => r.placeOsmId)).size, checkIns: checkIns.length },
   users,
   reviews,
+  checkIns,
 };
 
 // Un utilizator / o recenzie pe linie: fisier lizibil, diff-uri mici.
 const lines = (arr) => arr.map((x) => "    " + JSON.stringify(x)).join(",\n");
-const { users: _u, reviews: _r, ...head } = out;
+const { users: _u, reviews: _r, checkIns: _c, ...head } = out;
 const body =
   JSON.stringify(head, null, 2).replace(/\n}$/, "") +
-  `,\n  "users": [\n${lines(users)}\n  ],\n  "reviews": [\n${lines(reviews)}\n  ]\n}\n`;
+  `,\n  "users": [\n${lines(users)}\n  ],\n  "reviews": [\n${lines(reviews)}\n  ],\n  "checkIns": [\n${lines(checkIns)}\n  ]\n}\n`;
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, body);
 console.error(`scris ${OUT}:`, out.counts);

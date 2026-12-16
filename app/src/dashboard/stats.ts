@@ -160,3 +160,46 @@ export function groupAverage(places: PlaceStats[]): { reviews: number; avg: Rati
 }
 
 export const metricOf = (p: PlaceStats, m: Metric) => (m === "overall" ? p.overall : p.avg[m]);
+
+// ---- D10: check-in-uri (ocuparea pe ore si zile) ----
+
+export const WEEKDAY_LABEL = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă", "Duminică"];
+export const checkInsLabel = (n: number) => countLabel(n, "check-in", "check-in-uri");
+
+/** Aceeasi forma ca raspunsul `checkins:stats`. Orele si zilele sunt in ora Bucurestiului; 0 = luni. */
+export type CheckInStats = {
+  total: number;
+  byHour: number[];
+  byWeekday: number[];
+  busiestNow: { placeId: string; name: string; type: PlaceType; count: number }[];
+};
+
+export type CheckInInput = { placeId: string; createdAt: number };
+
+/** Ora (0–23) si ziua saptamanii (0 = luni) in ora Bucurestiului pentru un timestamp in ms. */
+export function localHourAndWeekday(t: number): { hour: number; weekday: number } {
+  const local = new Date(t + bucharestOffset(t));
+  return { hour: local.getUTCHours(), weekday: (local.getUTCDay() + 6) % 7 };
+}
+
+/** Numara check-in-urile pe ora si pe zi; `type`/`placeId` filtreaza. `busiestNow` e gol: "acum" nu exista in
+ *  datele demonstrative (toate check-in-urile fictive sunt incheiate), iar pe server il calculeaza `checkins:stats`. */
+export function computeCheckInStats(
+  places: PlaceInput[],
+  checkIns: CheckInInput[],
+  filter: { type?: PlaceType; placeId?: string } = {},
+): CheckInStats {
+  const typeOf = new Map(places.map((p) => [p.id, p.type]));
+  const byHour = new Array<number>(24).fill(0);
+  const byWeekday = new Array<number>(7).fill(0);
+  let total = 0;
+  for (const c of checkIns) {
+    if (filter.placeId !== undefined && c.placeId !== filter.placeId) continue;
+    if (filter.type !== undefined && typeOf.get(c.placeId) !== filter.type) continue;
+    const { hour, weekday } = localHourAndWeekday(c.createdAt);
+    byHour[hour]++;
+    byWeekday[weekday]++;
+    total++;
+  }
+  return { total, byHour, byWeekday, busiestNow: [] };
+}

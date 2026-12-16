@@ -6,7 +6,7 @@
 //                                            La un loc existent: completeaza adresa (regula "prelungire") si seteaza
 //                                            source / sourceId / website / permanentlyClosed DOAR daca lipsesc, ca sa nu
 //                                            suprascrie modificarile adminului sau ale proprietarului
-//   npx convex run importData:testData      utilizatorii si recenziile FICTIVE din data/test-data.json
+//   npx convex run importData:testData      utilizatorii, recenziile si check-in-urile (toate incheiate) FICTIVE din data/test-data.json
 //   npx convex run importData:clearTestData sterge toti utilizatorii fictivi (testUsername), recenziile, favoritele si
 //                                            check-in-urile lor
 //
@@ -151,6 +151,19 @@ export const testData = internalMutation({
       }
       if (!Number.isFinite(r.createdAt)) fail(`Date de test invalide (${where}): createdAt lipsă`);
     });
+    // check-in-urile: toate incheiate (altfel ar strica contorul "acum"), cu crowdNow 1–5 si distanta pozitiva
+    testFile.checkIns.forEach((c, i) => {
+      const where = `check-in-ul #${i + 1}, ${c.username} la ${c.placeOsmId}`;
+      if (!usernames.has(c.username)) fail(`Date de test invalide (${where}): utilizator inexistent în fișier`);
+      if (!Number.isFinite(c.createdAt) || !Number.isFinite(c.endedAt) || c.endedAt < c.createdAt) {
+        fail(`Date de test invalide (${where}): check-in neîncheiat sau cu intervalul inversat`);
+      }
+      const crowd = (c as { crowdNow?: number }).crowdNow;
+      if (crowd !== undefined && (!Number.isInteger(crowd) || crowd < 1 || crowd > 5)) {
+        fail(`Date de test invalide (${where}): crowdNow trebuie să fie întreg între 1 și 5`);
+      }
+      if (!Number.isFinite(c.distanceM) || c.distanceM < 0) fail(`Date de test invalide (${where}): distanceM invalid`);
+    });
 
     // 1. utilizatorii fictivi (o singura data, dupa testUsername)
     const userIds = new Map<string, Id<"users">>();
@@ -199,7 +212,46 @@ export const testData = internalMutation({
     if (missingPlace > 0 && added === 0) {
       fail("Locurile nu sunt în baza de date. Rulați întâi: npx convex run importData:places");
     }
-    return { users: userIds.size, reviews: added, placesUpdated: touched.size, reviewsWithoutPlace: missingPlace };
+
+    // 3. check-in-urile (toate incheiate: checkInsNow nu se schimba); cheia de idempotenta = (utilizator, loc, createdAt)
+    let checkInsAdded = 0;
+    let checkInsWithoutPlace = 0;
+    for (const c of testFile.checkIns as { username: string; placeOsmId: string; createdAt: number; endedAt: number; crowdNow?: number; auto: boolean; distanceM: number }[]) {
+      if (!placeIds.has(c.placeOsmId)) {
+        const place = await ctx.db.query("places").withIndex("by_osmId", (q) => q.eq("osmId", c.placeOsmId)).first();
+        placeIds.set(c.placeOsmId, place?._id ?? null);
+      }
+      const placeId = placeIds.get(c.placeOsmId);
+      if (!placeId) {
+        checkInsWithoutPlace++;
+        continue;
+      }
+      const userId = userIds.get(c.username)!;
+      const same = await ctx.db
+        .query("checkIns")
+        .withIndex("by_user_and_place", (q) => q.eq("userId", userId).eq("placeId", placeId))
+        .take(500);
+      if (same.some((x) => x.createdAt === c.createdAt)) continue;
+      await ctx.db.insert("checkIns", {
+        userId,
+        placeId,
+        createdAt: c.createdAt,
+        expiresAt: c.createdAt + 2 * 60 * 60 * 1000,
+        endedAt: c.endedAt,
+        ...(c.crowdNow !== undefined ? { crowdNow: c.crowdNow } : {}),
+        distanceM: c.distanceM,
+        auto: c.auto,
+      });
+      checkInsAdded++;
+    }
+    return {
+      users: userIds.size,
+      reviews: added,
+      placesUpdated: touched.size,
+      reviewsWithoutPlace: missingPlace,
+      checkIns: checkInsAdded,
+      checkInsWithoutPlace,
+    };
   },
 });
 

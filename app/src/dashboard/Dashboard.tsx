@@ -1,12 +1,12 @@
 // D5 – Dashboard cu statistici (element distinctiv). Datele vin din query-ul `stats:dashboard` (B10);
 // daca BD nu are inca recenzii, se pot afisa datele demonstrative (locurile D3 + recenziile fictive D6).
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import type { ChartConfiguration } from "chart.js";
 import { api } from "../../convex/_generated/api";
-import { Chart, FONT, crosshair, endLabels, readTheme, tipLabels, tooltip, type Theme } from "./charts";
+import { FONT, SERIES_COLORS, crosshair, endLabels, hourRange, tipLabels, tooltip, type Theme } from "./charts";
+import { ChartCanvas, CountBars } from "./ChartCanvas";
 import { loadDemoStats } from "./demoData";
-import { placeTypeKeys, placeTypes } from "../placeMeta";
 import {
   CRITERIA,
   METRIC_HINT,
@@ -14,14 +14,20 @@ import {
   PLACE_TYPES,
   TYPE_LABEL,
   TYPE_LABEL_PLURAL,
+  WEEKDAY_LABEL,
+  checkInsLabel,
+  computeCheckInStats,
   groupAverage,
   metricOf,
   nextWeek,
   prevWeek,
   reviewsLabel,
   weekStart,
+  type CheckInInput,
+  type CheckInStats,
   type DashboardStats,
   type Metric,
+  type PlaceInput,
   type PlaceStats,
   type PlaceType,
 } from "./stats";
@@ -33,9 +39,6 @@ const MAX_WEEKS = 16;
 const NOW_REFRESH_MS = 5 * 60_000;
 
 type Source = "live" | "demo";
-
-// Culorile seriilor = culorile tipurilor de loc de pe harta (placeMeta.ts); graficele le citesc din variabilele CSS.
-const SERIES_COLORS = Object.fromEntries(placeTypeKeys.map((t) => [`--series-${t}`, placeTypes[t].color])) as CSSProperties;
 
 // "Acum" vine din browser, nu din server (query-urile Convex sunt cache-uite); se reimprospateaza din cand in cand,
 // ca fereastra graficului pe saptamani sa treaca singura la saptamana urmatoare.
@@ -51,7 +54,7 @@ function useNow() {
 export default function Dashboard() {
   const live = useQuery(api.stats.dashboard);
   const [source, setSource] = useState<Source>("live");
-  const [demo, setDemo] = useState<{ stats: DashboardStats; asOf: number } | null>(null);
+  const [demo, setDemo] = useState<{ stats: DashboardStats; asOf: number; places: PlaceInput[]; checkIns: CheckInInput[] } | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const now = useNow();
@@ -155,14 +158,29 @@ export default function Dashboard() {
             <span className="spinner" /> Se încarcă statisticile...
           </p>
         ) : (
-          <DashboardBody stats={stats} asOf={asOf} ongoing={source === "live"} />
+          <DashboardBody
+            stats={stats}
+            asOf={asOf}
+            ongoing={source === "live"}
+            demo={source === "demo" && demo ? { places: demo.places, checkIns: demo.checkIns } : null}
+          />
         )}
       </div>
     </div>
   );
 }
 
-function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: number; ongoing: boolean }) {
+function DashboardBody({
+  stats,
+  asOf,
+  ongoing,
+  demo,
+}: {
+  stats: DashboardStats;
+  asOf: number;
+  ongoing: boolean;
+  demo: { places: PlaceInput[]; checkIns: CheckInInput[] } | null;
+}) {
   const [type, setType] = useState<PlaceType | "all">("all");
   const [metric, setMetric] = useState<Metric>("overall");
   const [minReviews, setMinReviews] = useState(3);
@@ -171,6 +189,14 @@ function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: 
   const total = groupAverage(inType);
   const placeCount = type === "all" ? PLACE_TYPES.reduce((a, t) => a + stats.placeCount[t], 0) : stats.placeCount[type];
   const reviewers = stats.reviewers[type];
+
+  // check-in-uri: pe datele reale vin de la server (checkins:stats), pe cele demonstrative se calculeaza in browser
+  const liveCheckIns = useQuery(api.checkins.stats, demo ? "skip" : type === "all" ? {} : { type });
+  const demoCheckIns = useMemo(
+    () => (demo ? computeCheckInStats(demo.places, demo.checkIns, type === "all" ? {} : { type }) : undefined),
+    [demo, type],
+  );
+  const checkIns: CheckInStats | undefined = demo ? demoCheckIns : liveCheckIns;
 
   const top = useMemo(
     () =>
@@ -230,6 +256,11 @@ function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: 
           sub={type === "all" ? "toate tipurile" : TYPE_LABEL_PLURAL[type]}
         />
         <Tile label="Studenți care au scris recenzii" value={String(reviewers)} />
+        <Tile
+          label="Check-in-uri"
+          value={checkIns ? String(checkIns.total) : "–"}
+          sub={type === "all" ? "toate tipurile, inclusiv cele încheiate" : TYPE_LABEL_PLURAL[type]}
+        />
         <Tile
           label={`Media: ${METRIC_LABEL[metric]}`}
           value={total ? (metric === "overall" ? total.overall : total.avg[metric]).toFixed(2) : "–"}
@@ -300,6 +331,8 @@ function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: 
           <WeeklyChart stats={stats} type={type} asOfWeek={weekStart(asOf)} ongoing={ongoing} />
         </section>
 
+        <CheckInSection checkIns={checkIns} type={type} demo={demo !== null} />
+
         <section className="panel panel-wide">
           <ComparePanel places={inType.length ? inType : stats.places} all={stats.places} />
         </section>
@@ -309,7 +342,7 @@ function DashboardBody({ stats, asOf, ongoing }: { stats: DashboardStats; asOf: 
         {ongoing
           ? "Datele reale se actualizează automat."
           : `Date demonstrative, până la ${formatDay(asOf)} (fereastra rămâne fixă pe intervalul datelor).`}{" "}
-        Scorul general = media celor 5 criterii; mediile pe grupuri sunt ponderate cu numărul de recenzii.
+        Check-in-urile se numără în ora Bucureștiului, la momentul sosirii. Scorul general = media celor 5 criterii; mediile pe grupuri sunt ponderate cu numărul de recenzii.
       </p>
     </>
   );
@@ -344,37 +377,6 @@ function TypeLegend({ types }: { types: PlaceType[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-// Canvas Chart.js: graficul se reconstruieste cand se schimba configuratia si se distruge la demontare.
-function ChartCanvas({
-  build,
-  height,
-  label,
-}: {
-  build: (t: Theme) => ChartConfiguration;
-  height: number;
-  label: string;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    // astept fontul paginii (Inter): altfel Chart.js masoara etichetele cu alt font si le taie
-    const canvas = ref.current!;
-    let chart: Chart | null = null;
-    let cancelled = false;
-    void document.fonts.ready.then(() => {
-      if (!cancelled) chart = new Chart(canvas, build(readTheme(canvas)));
-    });
-    return () => {
-      cancelled = true;
-      chart?.destroy();
-    };
-  }, [build]);
-  return (
-    <div className="chart-box" style={{ height }}>
-      <canvas ref={ref} role="img" aria-label={label} />
-    </div>
   );
 }
 
@@ -709,6 +711,235 @@ function ComparePanel({ places, all }: { places: PlaceStats[]; all: PlaceStats[]
           />
         </>
       )}
+    </>
+  );
+}
+
+// ---- D10: check-in-uri ----
+
+const TOP_HOUR_N = 3;
+
+// Orele cu cele mai multe check-in-uri, ca text ("17:00–17:59 (261)"); gol daca nu exista check-in-uri.
+function peakText(byHour: number[]): string {
+  const best = byHour
+    .map((count, hour) => ({ count, hour }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count || a.hour - b.hour)
+    .slice(0, TOP_HOUR_N);
+  return best.map((x) => `${hourRange(x.hour)} (${x.count})`).join(", ");
+}
+
+const HOUR_LABELS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0"));
+const HOUR_TITLES = Array.from({ length: 24 }, (_, h) => hourRange(h));
+
+function CheckInSection({
+  checkIns,
+  type,
+  demo,
+}: {
+  checkIns: CheckInStats | undefined;
+  type: PlaceType | "all";
+  demo: boolean;
+}) {
+  const color = type === "all" ? "primary" : type;
+  const scope = type === "all" ? "toate tipurile de loc" : TYPE_LABEL_PLURAL[type];
+  if (!checkIns) {
+    return (
+      <section className="panel panel-wide">
+        <PanelHead title="Check-in-uri" />
+        <p className="dash-loading">
+          <span className="spinner" /> Se încarcă check-in-urile...
+        </p>
+      </section>
+    );
+  }
+  const peak = peakText(checkIns.byHour);
+  return (
+    <>
+      <section className="panel">
+        <PanelHead
+          title="Ocuparea pe ore"
+          sub={`check-in-uri după ora sosirii (ora Bucureștiului) · ${scope}${peak ? ` · ore de vârf: ${peak}` : ""}`}
+        />
+        {checkIns.total === 0 ? (
+          <p className="muted panel-empty">Încă nu există check-in-uri pentru această alegere.</p>
+        ) : (
+          <>
+            {type !== "all" && <TypeLegend types={[type]} />}
+            <CountBars
+              labels={HOUR_LABELS}
+              titles={HOUR_TITLES}
+              values={checkIns.byHour}
+              color={color}
+              label={`Check-in-uri pe ora din zi, ${scope}`}
+            />
+            <details className="table-view">
+              <summary>Vezi ca tabel</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ora</th>
+                    <th className="num">Check-in-uri</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkIns.byHour.map((n, h) => (
+                    <tr key={h}>
+                      <td>{hourRange(h)}</td>
+                      <td className="num">{n}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
+        )}
+      </section>
+
+      <section className="panel">
+        <PanelHead title="Zilele săptămânii" sub={`check-in-uri pe zi a săptămânii · ${scope}`} />
+        {checkIns.total === 0 ? (
+          <p className="muted panel-empty">Încă nu există check-in-uri pentru această alegere.</p>
+        ) : (
+          <>
+            {type !== "all" && <TypeLegend types={[type]} />}
+            <CountBars
+              labels={WEEKDAY_LABEL.map((d) => d.slice(0, 3))}
+              titles={WEEKDAY_LABEL}
+              values={checkIns.byWeekday}
+              color={color}
+              label={`Check-in-uri pe zilele săptămânii, ${scope}`}
+            />
+            <details className="table-view">
+              <summary>Vezi ca tabel</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ziua</th>
+                    <th className="num">Check-in-uri</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkIns.byWeekday.map((n, d) => (
+                    <tr key={d}>
+                      <td>{WEEKDAY_LABEL[d]}</td>
+                      <td className="num">{n}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
+        )}
+      </section>
+
+      <section className="panel panel-wide">
+        <PanelHead
+          title="Cele mai pline locuri acum"
+          sub={`după numărul de studenți cu check-in activ · ${scope}`}
+        />
+        {demo ? (
+          <p className="muted panel-empty">
+            „Acum” nu există pe datele demonstrative: toate check-in-urile fictive sunt încheiate. Treci pe „Date
+            reale” ca să vezi unde sunt studenții în acest moment.
+          </p>
+        ) : checkIns.busiestNow.length === 0 ? (
+          <p className="muted panel-empty">Acum nu este niciun check-in activ.</p>
+        ) : (
+          <BusiestChart rows={checkIns.busiestNow} />
+        )}
+      </section>
+    </>
+  );
+}
+
+function BusiestChart({ rows }: { rows: CheckInStats["busiestNow"] }) {
+  const build = useMemo(
+    () =>
+      (t: Theme): ChartConfiguration<"bar"> => ({
+        type: "bar",
+        data: {
+          labels: rows.map((r) => r.name),
+          datasets: [
+            {
+              label: "Studenți acum",
+              data: rows.map((r) => r.count),
+              backgroundColor: rows.map((r) => t.series[r.type]),
+              hoverBackgroundColor: rows.map((r) => t.series[r.type]),
+              borderRadius: 4,
+              borderSkipped: "start",
+              maxBarThickness: 20,
+              categoryPercentage: 0.8,
+              barPercentage: 0.9,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          layout: { padding: { right: 40, left: 8 } },
+          scales: {
+            ...baseScales(t),
+            y: {
+              ...baseScales(t).y,
+              ticks: {
+                ...baseScales(t).y.ticks,
+                callback(value) {
+                  return short(this.getLabelForValue(Number(value)), this.chart.width < 520 ? 18 : 30);
+                },
+              },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              ...tooltip<"bar">(t),
+              callbacks: {
+                title: (items) => rows[items[0].dataIndex].name,
+                label: (item) => {
+                  const r = rows[item.dataIndex];
+                  return ` ${item.raw as number} ${(item.raw as number) === 1 ? "student" : "studenți"} acum · ${TYPE_LABEL[r.type]}`;
+                },
+              },
+            },
+          },
+        },
+        plugins: [tipLabels([0], (v) => String(v), t.textSecondary)],
+      }),
+    [rows],
+  );
+  return (
+    <>
+      <TypeLegend types={[...new Set(rows.map((r) => r.type))]} />
+      <ChartCanvas
+        build={build as (t: Theme) => ChartConfiguration}
+        height={Math.max(120, rows.length * 30 + 40)}
+        label="Cele mai pline locuri acum, după numărul de check-in-uri active"
+      />
+      <details className="table-view">
+        <summary>Vezi ca tabel</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Loc</th>
+              <th>Tip</th>
+              <th className="num">Check-in-uri active</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.placeId}>
+                <td>{i + 1}</td>
+                <td>{r.name}</td>
+                <td>{TYPE_LABEL[r.type]}</td>
+                <td className="num">{checkInsLabel(r.count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </>
   );
 }

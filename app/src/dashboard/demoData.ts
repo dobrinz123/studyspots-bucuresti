@@ -1,12 +1,14 @@
 // Date demonstrative pentru dashboard (comutatorul "Date demonstrative" sau BD fara recenzii):
-// locurile reale din GeoJSON (D3) + recenziile FICTIVE din data/test-data.json (D6).
+// locurile reale din GeoJSON (D3) + recenziile si check-in-urile FICTIVE din data/test-data.json (D6, D10).
 import testDataUrl from "../../data/test-data.json?url";
-import { computeStats, type DashboardStats, type PlaceInput, type PlaceType, type ReviewInput, type Ratings } from "./stats";
+import { computeStats, type CheckInInput, type DashboardStats, type PlaceInput, type PlaceType, type ReviewInput, type Ratings } from "./stats";
 
-type Feature = { properties: { osmId: string; name: string; type: PlaceType } };
+// locurile din Overture nu au osmId: se identifica dupa sourceId
+type Feature = { properties: { osmId?: string; sourceId?: string; name: string; type: PlaceType } };
 type TestData = {
   generator: { until: string };
   reviews: { placeOsmId: string; username: string; ratings: Ratings; createdAt: number }[];
+  checkIns: { placeOsmId: string; createdAt: number }[];
 };
 
 // Calea se rezolva fata de baza aplicatiei (vite `base`), nu fata de radacina serverului.
@@ -29,13 +31,13 @@ async function fetchJson<T>(url: string, what: string): Promise<T> {
 
 /** `asOf` = data ultimei recenzii fictive: sfarsitul ferestrei din graficul pe saptamani (in varianta
  *  demonstrativa fereastra ramane fixata pe intervalul datelor, nu se muta odata cu ziua de azi). */
-export async function loadDemoStats(): Promise<{ stats: DashboardStats; asOf: number }> {
+export async function loadDemoStats(): Promise<{ stats: DashboardStats; asOf: number; places: PlaceInput[]; checkIns: CheckInInput[] }> {
   const [geo, test] = await Promise.all([
     fetchJson<{ features: Feature[] }>(placesUrl, "fișierul cu locurile (GeoJSON)"),
     fetchJson<TestData>(testDataUrl, "fișierul cu recenziile demonstrative"),
   ]);
   const places: PlaceInput[] = geo.features.map((f) => ({
-    id: f.properties.osmId,
+    id: (f.properties.osmId ?? f.properties.sourceId)!,
     name: f.properties.name,
     type: f.properties.type,
   }));
@@ -45,5 +47,6 @@ export async function loadDemoStats(): Promise<{ stats: DashboardStats; asOf: nu
     ratings: r.ratings,
     createdAt: r.createdAt,
   }));
-  return { stats: computeStats(places, reviews), asOf: Date.parse(test.generator.until) };
+  const checkIns: CheckInInput[] = test.checkIns.map((c) => ({ placeId: c.placeOsmId, createdAt: c.createdAt }));
+  return { stats: computeStats(places, reviews), places, checkIns, asOf: Date.parse(test.generator.until) };
 }

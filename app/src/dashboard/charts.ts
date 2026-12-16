@@ -14,6 +14,8 @@ import {
   type Plugin,
   type TooltipOptions,
 } from "chart.js";
+import type { CSSProperties } from "react";
+import { placeTypeKeys, placeTypes } from "../placeMeta";
 import type { PlaceType } from "./stats";
 
 Chart.register(
@@ -34,6 +36,7 @@ export type Theme = {
   grid: string;
   axis: string;
   muted: string;
+  primary: string;
   series: Record<PlaceType, string>;
 };
 
@@ -47,6 +50,7 @@ export function readTheme(el: Element): Theme {
     grid: v("--grid"),
     axis: v("--axis"),
     muted: v("--muted"),
+    primary: v("--primary"),
     series: { library: v("--series-library"), cafe: v("--series-cafe"), coworking: v("--series-coworking") },
   };
 }
@@ -179,3 +183,12 @@ export function endLabels(color: string): Plugin<"line"> {
 }
 
 export { Chart };
+
+// Culorile seriilor = culorile tipurilor de loc de pe harta (placeMeta.ts); graficele le citesc din variabilele CSS.
+export const SERIES_COLORS = Object.fromEntries(
+  placeTypeKeys.map((t) => [`--series-${t}`, placeTypes[t].color]),
+) as CSSProperties;
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** "17:00–17:59" pentru ora 17 (axa si tooltip-ul graficelor pe ore). */
+export const hourRange = (h: number) => `${pad2(h)}:00–${pad2(h)}:59`;
