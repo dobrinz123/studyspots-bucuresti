@@ -27,8 +27,16 @@ test("revendicare: cerută -> aprobată -> myPlaces, apoi revoke", async () => {
   // proprietarul nu poate cere din nou locul pe care il detine
   await expect(owner.as.mutation(api.owners.requestClaim, { placeId, message: MSG })).rejects.toThrow(/Locul are deja un proprietar/);
 
+  // lista adminului: doar locurile cu proprietar, cu numele proprietarului
+  await insertPlace(t, { name: "Loc fara proprietar" });
+  expect(await admin.as.query(api.owners.ownedPlaces, {})).toEqual([
+    { _id: placeId, name: "Cafeneaua mea", address: "Strada Test 1", ownerId: owner.userId, ownerUsername: owner.username },
+  ]);
+  await expect(owner.as.query(api.owners.ownedPlaces, {})).rejects.toThrow(/Doar adminul/);
+
   await admin.as.mutation(api.owners.revoke, { placeId });
   expect(await owner.as.query(api.owners.myPlaces, {})).toEqual([]);
+  expect(await admin.as.query(api.owners.ownedPlaces, {})).toEqual([]);
 });
 
 test("a doua cerere pe același loc e refuzată; respingerea cu motiv", async () => {

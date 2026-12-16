@@ -1,5 +1,13 @@
+import { useQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
 import { Icon, TypeIcon } from "./icons";
 import { criteria, formatDistance, overallScore, placeTypes, type Place } from "./placeMeta";
+import CheckInSection from "./place/CheckInSection";
+import ClaimSection from "./place/ClaimSection";
+import FavoriteButton from "./place/FavoriteButton";
+import Reviews from "./place/Reviews";
+import { ExtraIcon } from "./place/extraIcons";
+import { safeWebsite } from "./place/format";
 
 type Props = {
   place: Place;
@@ -9,10 +17,27 @@ type Props = {
   canRoute: boolean; // fara cheie ArcGIS nu se pot calcula trasee
   onRoute: () => void;
   onClose: () => void;
+  onProposeEdit?: () => void; // butonul "Propune o modificare" (doar autentificat)
+  adminActions?: React.ReactNode; // butoanele adminului, puse in sectiunea "Administrare"
+  onOpenMyPlaces?: () => void; // pentru proprietar: "Gestioneaza locul"
 };
 
 // Cardul cu detaliile locului selectat si media pe fiecare criteriu.
-export default function PlaceDetails({ place, distanceKm, isNearest, isRouteTarget, canRoute, onRoute, onClose }: Props) {
+export default function PlaceDetails({
+  place,
+  distanceKm,
+  isNearest,
+  isRouteTarget,
+  canRoute,
+  onRoute,
+  onClose,
+  onProposeEdit,
+  adminActions,
+  onOpenMyPlaces,
+}: Props) {
+  const me = useQuery(api.users.me);
+  const signedIn = me != null;
+  const website = place.website ? safeWebsite(place.website) : null;
   const type = placeTypes[place.type];
   const score = overallScore(place);
 
@@ -26,12 +51,31 @@ export default function PlaceDetails({ place, distanceKm, isNearest, isRouteTarg
           <span className="details-type">{type.label}</span>
           <h2>{place.name}</h2>
         </div>
+        {signedIn && <FavoriteButton placeId={place._id} name={place.name} />}
         <button className="icon-button" onClick={onClose} aria-label="Închide">
           <Icon name="close" size={18} />
         </button>
       </header>
 
       <div className="details-body">
+        {place.permanentlyClosed ? (
+          <div className="status-banner status-closed" role="status">
+            <ExtraIcon name="alert" size={16} /> Închis definitiv
+          </div>
+        ) : place.temporarilyClosed ? (
+          <div className="status-banner status-temp" role="status">
+            <ExtraIcon name="alert" size={16} /> Închis temporar
+          </div>
+        ) : null}
+        {place.announcement && (
+          <div className="announcement">
+            <ExtraIcon name="megaphone" size={16} />
+            <div>
+              <strong>Anunțul proprietarului</strong>
+              <p>{place.announcement}</p>
+            </div>
+          </div>
+        )}
         <ul className="details-facts">
           {place.address && (
             <li>
@@ -50,6 +94,14 @@ export default function PlaceDetails({ place, distanceKm, isNearest, isRouteTarg
             </li>
           )}
         </ul>
+        {website && (
+          <p className="details-website">
+            <a href={website.href} target="_blank" rel="noopener noreferrer">
+              <ExtraIcon name="external" size={14} /> {website.label}
+              <span className="visually-hidden"> (se deschide într-o filă nouă)</span>
+            </a>
+          </p>
+        )}
         {place.description && <p className="details-description">{place.description}</p>}
 
         {canRoute && (
@@ -89,6 +141,28 @@ export default function PlaceDetails({ place, distanceKm, isNearest, isRouteTarg
               );
             })}
         </section>
+
+        <CheckInSection place={place} signedIn={signedIn} />
+
+        <Reviews place={place} me={me} />
+
+        {me && <ClaimSection place={place} meId={me._id} onOpenMyPlaces={onOpenMyPlaces} />}
+
+        {signedIn && onProposeEdit && (
+          <section className="details-section" aria-label="Propune o modificare">
+            <button type="button" className="btn btn-ghost btn-block" onClick={onProposeEdit}>
+              Propune o modificare
+            </button>
+            <p className="muted">Un administrator verifică propunerea înainte să apară pe hartă.</p>
+          </section>
+        )}
+
+        {adminActions && (
+          <section className="details-section" aria-labelledby="admin-title">
+            <h3 id="admin-title">Administrare</h3>
+            <div className="admin-actions">{adminActions}</div>
+          </section>
+        )}
       </div>
     </article>
   );

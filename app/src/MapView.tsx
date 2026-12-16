@@ -8,10 +8,11 @@ import Graphic from "@arcgis/core/Graphic";
 import Point from "@arcgis/core/geometry/Point";
 import Multipoint from "@arcgis/core/geometry/Multipoint";
 import PictureMarkerSymbol from "@arcgis/core/symbols/PictureMarkerSymbol";
+import TextSymbol from "@arcgis/core/symbols/TextSymbol";
 import type Polyline from "@arcgis/core/geometry/Polyline";
 import { BASEMAP, hasApiKey } from "./arcgisConfig";
 import { iconPaths } from "./iconPaths";
-import { placeTypes, type LatLng, type Place, type PlaceType } from "./placeMeta";
+import { distanceM, formatMeters, placeTypes, type LatLng, type Place, type PlaceType } from "./placeMeta";
 
 // keepZoom: doar centrez harta (click pe un pin), fara sa schimb zoom-ul
 export type MapFocus = { key: number; points: LatLng[]; keepZoom?: boolean };
@@ -25,26 +26,69 @@ type Props = {
   pickMode: boolean;
   focus: MapFocus | null;
   detailsOpen: boolean;
+  visible: boolean; // false cand e deschisa o alta pagina (harta ramane montata, ascunsa)
+  favoriteIds: Set<string>; // locurile favorite ale utilizatorului (contur auriu + inima)
+  // mutarea propusa a unui loc: pin "fantoma" in pozitia noua si linie punctata de la cea actuala
+  ghost: { from: LatLng | null; to: LatLng; type: PlaceType } | null;
   onSelect: (id: string | null) => void;
   onPick: (location: LatLng) => void;
 };
 
-// Pin in forma de picatura, cu iconita tipului de loc in cerc alb
-function pinSymbol(type: PlaceType, selected: boolean) {
+type PinState = { selected: boolean; permanentlyClosed: boolean; temporarilyClosed: boolean; favorite: boolean; now: number };
+
+const symbolCache = new globalThis.Map<string, PictureMarkerSymbol>();
+
+// Pin in forma de picatura, cu iconita tipului de loc in cerc alb. Semne suplimentare:
+// gri + "x" = inchis definitiv, estompat = inchis temporar, contur auriu + inima = favorit, cerc numerotat = studenti acum.
+function pinSymbol(type: PlaceType, state: PinState) {
+  const key = `${type}|${state.selected}|${state.permanentlyClosed}|${state.temporarilyClosed}|${state.favorite}|${state.now}`;
+  const cached = symbolCache.get(key);
+  if (cached) return cached;
+  const base = state.permanentlyClosed ? "#6b7280" : placeTypes[type].color;
+  const fill = state.selected ? "#111827" : base;
+  const outline = state.favorite ? "#f59e0b" : "white";
+  const opacity = state.temporarilyClosed ? 0.45 : 1;
+  const badges =
+    (state.permanentlyClosed
+      ? `<circle cx="10" cy="9" r="8" fill="#374151" stroke="white" stroke-width="2"/><path d="M6.5 5.5l7 7M13.5 5.5l-7 7" stroke="white" stroke-width="2.2" stroke-linecap="round"/>`
+      : state.favorite
+        ? `<circle cx="10" cy="9" r="8.5" fill="#f59e0b" stroke="white" stroke-width="2"/><path d="M10 14.2l-3.4-3.3a2.3 2.3 0 0 1 3.4-3.1 2.3 2.3 0 0 1 3.4 3.1z" fill="white"/>`
+        : "") +
+    (state.now > 0
+      ? `<circle cx="46" cy="9" r="9" fill="#dc2626" stroke="white" stroke-width="2"/><text x="46" y="13" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="${state.now > 9 ? 10 : 12}" fill="white">${state.now > 99 ? "99+" : state.now}</text>`
+      : "");
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="52" viewBox="0 0 56 52">` +
+    `<g opacity="${opacity}"><g transform="translate(8 0)">` +
+    `<path d="M20 50C18 47 3 32 3 20a17 17 0 0 1 34 0c0 12-15 27-17 30z" fill="${fill}" stroke="${outline}" stroke-width="${state.favorite ? 4 : 2.5}"/>` +
+    `<circle cx="20" cy="20" r="11.5" fill="white"/>` +
+    `<g transform="translate(12 12) scale(0.6667)" fill="none" stroke="${base}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconPaths[type]}</g>` +
+    `</g></g>${badges}</svg>`;
+  const height = state.selected ? 52 * 0.95 : 52 * 0.7;
+  const symbol = new PictureMarkerSymbol({
+    url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
+    width: (height * 56) / 52,
+    height,
+    yoffset: height / 2, // varful pin-ului cade exact pe coordonata locului
+  });
+  symbolCache.set(key, symbol);
+  return symbol;
+}
+
+// pin "fantoma" (gol, cu contur punctat) pentru pozitia propusa a unui loc
+function ghostSymbol(type: PlaceType) {
   const color = placeTypes[type].color;
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="52" viewBox="0 0 40 52">` +
-    `<path d="M20 50C18 47 3 32 3 20a17 17 0 0 1 34 0c0 12-15 27-17 30z" fill="${selected ? "#111827" : color}" stroke="white" stroke-width="2.5"/>` +
-    `<circle cx="20" cy="20" r="11.5" fill="white"/>` +
+    `<path d="M20 50C18 47 3 32 3 20a17 17 0 0 1 34 0c0 12-15 27-17 30z" fill="white" fill-opacity="0.7" stroke="${color}" stroke-width="3" stroke-dasharray="5 4"/>` +
     `<g transform="translate(12 12) scale(0.6667)" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${iconPaths[type]}</g>` +
     `</svg>`;
-  const width = selected ? 38 : 28;
-  const height = (width * 52) / 40;
+  const height = 40;
   return new PictureMarkerSymbol({
     url: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg),
-    width,
+    width: (height * 40) / 52,
     height,
-    yoffset: height / 2, // varful pin-ului cade exact pe coordonata locului
+    yoffset: height / 2,
   });
 }
 
@@ -66,10 +110,10 @@ const osmAttributionLayer = () =>
 const toPoint = (p: LatLng) => new Point({ longitude: p.lng, latitude: p.lat });
 
 export default function MapView(props: Props) {
-  const { places, selectedId, targetId, route, userLocation, pickMode, focus, detailsOpen } = props;
+  const { places, selectedId, targetId, route, userLocation, pickMode, focus, detailsOpen, visible, favoriteIds, ghost } = props;
   const div = useRef<HTMLDivElement>(null);
   // obiectele ArcGIS sunt mutabile, deci stau intr-un ref; `ready` spune efectelor ca harta exista
-  const mapRef = useRef<{ view: ArcView; places: GraphicsLayer; overlay: GraphicsLayer } | null>(null);
+  const mapRef = useRef<{ view: ArcView; places: GraphicsLayer; overlay: GraphicsLayer; ghost: GraphicsLayer } | null>(null);
   const [ready, setReady] = useState(false);
 
   // handler-ele de pe harta se creeaza o singura data; citesc mereu ultimele props prin ref
@@ -82,9 +126,10 @@ export default function MapView(props: Props) {
     // layer-ele se creeaza o data cu view-ul: view.destroy() distruge si layer-ele hartii
     const placesLayer = new GraphicsLayer({ title: "Locuri" });
     const overlayLayer = new GraphicsLayer({ title: "Pozitia mea" });
+    const ghostLayer = new GraphicsLayer({ title: "Mutare propusa" });
     const view = new ArcView({
       container: div.current!,
-      map: new Map({ basemap: BASEMAP, layers: hasApiKey ? [osmAttributionLayer(), overlayLayer, placesLayer] : [overlayLayer, placesLayer] }),
+      map: new Map({ basemap: BASEMAP, layers: hasApiKey ? [osmAttributionLayer(), overlayLayer, placesLayer, ghostLayer] : [overlayLayer, placesLayer, ghostLayer] }),
       center: [26.1025, 44.4368], // Bucuresti
       zoom: 13,
       popupEnabled: false, // detaliile apar in cardul de detalii
@@ -111,10 +156,15 @@ export default function MapView(props: Props) {
       pending = true;
       const hit = await view.hitTest(event, { include: [placesLayer] });
       pending = false;
-      if (!latest.current.pickMode && div.current) div.current.style.cursor = hit.results.length > 0 ? "pointer" : "";
+      const top = hit.results.find((r) => r.type === "graphic");
+      if (!latest.current.pickMode && div.current) {
+        div.current.style.cursor = top ? "pointer" : "";
+        // tooltip cu numele si starea locului (BUG-16: "inchis definitiv")
+        div.current.title = top?.type === "graphic" ? String(top.graphic.attributes.tooltip ?? "") : "";
+      }
     });
 
-    mapRef.current = { view, places: placesLayer, overlay: overlayLayer };
+    mapRef.current = { view, places: placesLayer, overlay: overlayLayer, ghost: ghostLayer };
     view.when(() => setReady(true)).catch(() => {
       // view-ul a fost distrus inainte sa fie gata (React il monteaza de doua ori in modul de dezvoltare)
     });
@@ -135,15 +185,57 @@ export default function MapView(props: Props) {
     const sorted = [...places].sort((a, b) => Number(a._id === selectedId) - Number(b._id === selectedId));
     map.places.addMany(
       sorted.map(
-        (p) =>
-          new Graphic({
+        (p) => {
+          const now = p.checkInsNow ?? 0;
+          const status = p.permanentlyClosed ? " (închis definitiv)" : p.temporarilyClosed ? " (închis temporar)" : "";
+          return new Graphic({
             geometry: toPoint(p),
-            symbol: pinSymbol(p.type, p._id === selectedId),
-            attributes: { _id: p._id, name: p.name },
-          }),
+            symbol: pinSymbol(p.type, {
+              selected: p._id === selectedId,
+              permanentlyClosed: Boolean(p.permanentlyClosed),
+              temporarilyClosed: Boolean(p.temporarilyClosed) && !p.permanentlyClosed,
+              favorite: favoriteIds.has(p._id),
+              now,
+            }),
+            attributes: {
+              _id: p._id,
+              name: p.name,
+              tooltip: `${p.name}${status}${now > 0 ? ` · ${now} ${now === 1 ? "student" : "studenți"} acum` : ""}`,
+            },
+          });
+        },
       ),
     );
-  }, [ready, places, selectedId]);
+  }, [ready, places, selectedId, favoriteIds]);
+
+  // mutarea propusa: pin fantoma, linie punctata de la pozitia actuala si distanta
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.ghost.removeAll();
+    if (!ghost) return;
+    if (ghost.from) {
+      const meters = distanceM(ghost.from, ghost.to);
+      map.ghost.addMany([
+        new Graphic({
+          geometry: { type: "polyline", paths: [[[ghost.from.lng, ghost.from.lat], [ghost.to.lng, ghost.to.lat]]] },
+          symbol: { type: "simple-line", color: [217, 70, 20, 0.95], width: 2.5, style: "dash" },
+        }),
+        new Graphic({
+          geometry: new Point({ longitude: (ghost.from.lng + ghost.to.lng) / 2, latitude: (ghost.from.lat + ghost.to.lat) / 2 }),
+          symbol: new TextSymbol({
+            text: formatMeters(meters),
+            color: "#9a3412",
+            haloColor: "white",
+            haloSize: 2,
+            yoffset: 10,
+            font: { size: 12, weight: "bold" },
+          }),
+        }),
+      ]);
+    }
+    map.ghost.add(new Graphic({ geometry: toPoint(ghost.to), symbol: ghostSymbol(ghost.type) }));
+  }, [ready, ghost]);
 
   // pozitia mea, cercul in jurul destinatiei si traseul pana la ea
   useEffect(() => {
@@ -206,19 +298,26 @@ export default function MapView(props: Props) {
     map.view.padding = detailsOpen ? (mobile ? { ...none, bottom: map.view.height * 0.6 } : { ...none, right: 390 }) : none;
   }, [ready, detailsOpen]);
 
+  const handledFocus = useRef(0);
   // mut harta cand App cere asta (click pe un loc, locatia mea)
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || !focus || focus.points.length === 0) return;
+    if (!ready || !map || !visible || !focus || focus.points.length === 0 || handledFocus.current === focus.key) return;
+    handledFocus.current = focus.key;
     // un punct -> centrez pe el; mai multe -> le incadrez pe toate, cu putin spatiu in jur
     const target =
       focus.points.length === 1
         ? { center: toPoint(focus.points[0]), zoom: focus.keepZoom ? map.view.zoom : Math.max(map.view.zoom, 15) }
         : { target: new Multipoint({ points: focus.points.map((p) => [p.lng, p.lat]) }).extent!.clone().expand(1.8) };
-    map.view.goTo(target, { duration: 700 }).catch(() => {
-      // animatia poate fi intrerupta de o alta mutare a hartii
-    });
-  }, [ready, focus]);
+    // dupa ce harta redevine vizibila ii las un moment sa-si ia dimensiunea, ca incadrarea sa iasa corecta
+    window.setTimeout(
+      () =>
+        map.view.goTo(target, { duration: 700 }).catch(() => {
+          // animatia poate fi intrerupta de o alta mutare a hartii
+        }),
+      map.view.width === 0 ? 250 : 0,
+    );
+  }, [ready, focus, visible]);
 
   return <div ref={div} className="map" />;
 }

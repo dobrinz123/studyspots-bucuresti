@@ -75,6 +75,28 @@ export const pendingClaims = query({
   },
 });
 
+// Pentru admin: locurile care au proprietar, cu numele proprietarului.
+// In indexul by_owner, documentele fara ownerId (undefined) sunt primele, deci gt(undefined) le sare.
+export const ownedPlaces = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const places = await ctx.db
+      .query("places")
+      .withIndex("by_owner", (q) => q.gt("ownerId", undefined))
+      .take(500);
+    return await Promise.all(
+      places.map(async (p) => ({
+        _id: p._id,
+        name: p.name,
+        address: p.address,
+        ownerId: p.ownerId!,
+        ownerUsername: await usernameOf(ctx, p.ownerId!),
+      })),
+    );
+  },
+});
+
 export const decideClaim = mutation({
   args: { claimId: v.id("ownerClaims"), approve: v.boolean(), reason: v.optional(v.string()) },
   handler: async (ctx, { claimId, approve, reason }) => {

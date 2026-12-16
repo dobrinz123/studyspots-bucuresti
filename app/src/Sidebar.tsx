@@ -31,12 +31,14 @@ type Props = {
   onPickOnMap: () => void;
   onClearLocation: () => void;
   routeCard?: React.ReactNode; // traseul pana la loc (cand stiu unde esti)
+  onAddPlace?: () => void; // doar pentru admin: "Adauga loc"
+  addPlaceActive?: boolean;
 };
 
 export default function Sidebar(props: Props) {
-  const { filters, onFiltersChange, places, total, distances, nearestId, selectedId, onSelectPlace, routeCard } = props;
+  const { filters, onFiltersChange, places, total, distances, nearestId, selectedId, onSelectPlace, routeCard, onAddPlace, addPlaceActive } = props;
   const ratingFilterOn = Object.values(filters.minRatings).some((v) => v > 0);
-  const filtersOn = filters.type !== "all" || ratingFilterOn;
+  const filtersOn = filters.type !== "all" || ratingFilterOn || filters.includeUnrated;
 
   return (
     <aside className="sidebar">
@@ -45,6 +47,11 @@ export default function Sidebar(props: Props) {
         <h2 className="card-title">Unde înveți azi?</h2>
         <LocateBox {...props} />
         {routeCard}
+        {onAddPlace && (
+          <button className="btn btn-ghost btn-block pg-add-place" onClick={onAddPlace} disabled={addPlaceActive}>
+            <Icon name="pin" size={16} /> Adaugă loc (admin)
+          </button>
+        )}
       </section>
 
       {/* Filtre */}
@@ -105,7 +112,19 @@ export default function Sidebar(props: Props) {
             );
           })}
         </div>
-        {ratingFilterOn && <p className="hint">Locurile fără recenzii sunt ascunse când filtrezi după rating.</p>}
+        <label className="pg-check pg-unrated">
+          <input
+            type="checkbox"
+            checked={filters.includeUnrated}
+            onChange={(e) => onFiltersChange({ ...filters, includeUnrated: e.target.checked })}
+          />
+          <span>Include locurile fără recenzii</span>
+        </label>
+        <p className="hint">
+          {ratingFilterOn
+            ? "Locurile fără recenzii nu au încă note, așa că sunt ascunse când filtrezi după rating. Bifează opțiunea ca să le vezi și pe ele."
+            : "Locurile fără recenzii nu au încă note; opțiunea contează doar când filtrezi după rating."}
+        </p>
       </section>
 
       {/* Lista de locuri */}
@@ -144,6 +163,16 @@ export default function Sidebar(props: Props) {
                         {p.address && ` · ${p.address}`}
                       </span>
                       {p._id === nearestId && <span className="tag">Cel mai aproape</span>}
+                      {p.permanentlyClosed ? (
+                        <span className="pg-status pg-status-closed">Închis definitiv</span>
+                      ) : p.temporarilyClosed ? (
+                        <span className="pg-status pg-status-temp">Închis temporar</span>
+                      ) : null}
+                      {(p.checkInsNow ?? 0) > 0 && (
+                        <span className="pg-status pg-status-now">
+                          {p.checkInsNow} {p.checkInsNow === 1 ? "student" : "studenți"} acum
+                        </span>
+                      )}
                     </span>
                     <span className="place-side">
                       {score !== null ? (

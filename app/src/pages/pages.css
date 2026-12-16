@@ -1,0 +1,622 @@
+/* Stiluri pentru paginile Favorite / Contul meu / Locurile mele / Admin, formularele de pe harta si semnele legendei.
+   Clasele au prefixul pg- ca sa nu se amestece cu app.css. */
+
+.layout[hidden] {
+  display: none;
+}
+
+/* ---------- Navigarea: insigna cu numarul de cereri ---------- */
+.views a {
+  white-space: nowrap;
+}
+
+.pg-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- Harta: incarcare, bannere, legenda ---------- */
+.pg-map-loading {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  background: #eef0f4;
+}
+
+.pg-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+}
+
+.pg-banner-btn {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pg-banner-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pg-legend {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  max-width: calc(100% - 32px);
+  border-radius: 16px;
+}
+
+@media (min-width: 861px) {
+  /* cardul locului acopera marginea dreapta a hartii: legenda nu trebuie sa se strecoare sub el */
+  .pg-legend {
+    max-width: calc(100% - 32px - 380px);
+  }
+}
+
+.pg-legend-sign {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pg-legend-closed {
+  background: #6b7280;
+  border: 2px solid #374151;
+  font-size: 14px;
+}
+
+.pg-legend-temp {
+  background: #c2410c;
+  opacity: 0.4;
+}
+
+.pg-legend-now {
+  background: #dc2626;
+}
+
+.pg-legend-fav {
+  background: #f59e0b;
+}
+
+/* ---------- Bara laterala ---------- */
+.pg-add-place {
+  margin-top: 10px;
+  height: 38px;
+  font-size: 14px;
+}
+
+.pg-unrated {
+  margin-top: 12px;
+}
+
+.pg-status {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pg-status-closed {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.pg-status-temp {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.pg-status-now {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* ---------- Formulare ---------- */
+.pg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pg-field label,
+.pg-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pg-field .input {
+  width: 100%;
+}
+
+.pg-textarea {
+  font: inherit;
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
+}
+
+.pg-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pg-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+.pg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pg-grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pg-grow {
+  flex: 1;
+}
+
+.pg-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #9a3412;
+}
+
+.pg-success {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 14px;
+}
+
+.pg-danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.pg-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.pg-danger-outline {
+  background: transparent;
+  border-color: #fca5a5;
+  color: var(--danger);
+}
+
+.pg-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.pg-admin-actions {
+  margin-top: 4px;
+}
+
+.pg-admin-actions .btn {
+  height: 34px;
+}
+
+/* panoul unui formular: la fel ca .details, dar fara bara colorata a tipului */
+.pg-tool-header {
+  border-top-color: var(--primary);
+}
+
+.pg-tool-hidden {
+  display: none;
+}
+
+/* ---------- Dialog de confirmare ---------- */
+.pg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.pg-dialog {
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.pg-dialog h2 {
+  font-size: 18px;
+}
+
+/* ---------- Pagini ---------- */
+.pg-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 16px 48px;
+}
+
+.pg-inner {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.pg-inner-wide {
+  max-width: 980px;
+}
+
+.pg-inner h1 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.pg-intro {
+  margin: 4px 0 12px;
+}
+
+.pg-section {
+  margin-top: 28px;
+}
+
+.pg-section h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.pg-section h3,
+.pg-card h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+
+.pg-card {
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pg-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.pg-section-head h3 {
+  margin: 0;
+}
+
+.pg-empty {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.pg-highlight {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.pg-list,
+.pg-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pg-plain li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.pg-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pg-item-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pg-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.pg-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pg-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pg-item-meta .pg-status:first-child {
+  margin-left: 0;
+}
+
+.pg-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.pg-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pg-badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pg-badge-approved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.pg-badge-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.pg-changes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.pg-reason {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  border-left: 3px solid var(--primary);
+  font-size: 14px;
+}
+
+.pg-quote {
+  font-style: italic;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* tabelul "camp / acum / propus" */
+.pg-table-wrap {
+  overflow-x: auto;
+}
+
+.pg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pg-table th,
+.pg-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.pg-table thead th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pg-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pg-new {
+  background: #ecfdf5;
+  font-weight: 600;
+}
+
+.pg-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* filele paginii de admin */
+.pg-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.pg-tabs button {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pg-tabs button:hover {
+  color: var(--text);
+}
+
+.pg-tabs button.on {
+  border-bottom-color: var(--primary);
+  color: var(--primary-dark);
+  font-weight: 650;
+}
+
+.pg-tabs button:focus-visible,
+.pg-banner-btn:focus-visible,
+.pg-check input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Telefon ---------- */
+@media (max-width: 860px) {
+  .pg-item {
+    flex-wrap: wrap;
+  }
+
+  .pg-item-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .pg-item-actions .btn {
+    flex: 1;
+  }
+
+  .pg-grid2 {
+    grid-template-columns: 1fr;
+  }
+
+  .pg-banner {
+    top: 8px;
+    font-size: 13px;
+    border-radius: 16px;
+    width: calc(100% - 24px);
+    justify-content: space-between;
+  }
+
+  .pg-page {
+    padding: 16px 12px 40px;
+  }
+
+  /* legenda pe telefon: un singur rand derulabil, ca sa nu acopere harta */
+  .pg-legend {
+    flex-wrap: nowrap;
+    width: calc(100% - 24px);
+    max-width: none;
+    overflow-x: auto;
+    border-radius: 999px;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  .pg-legend .legend-item {
+    flex-shrink: 0;
+  }
+
+  .pg-tabs button {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+
+  .pg-inner h1 {
+    font-size: 22px;
+  }
+
+  .pg-tool-hidden {
+    display: none;
+  }
+}
