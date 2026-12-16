@@ -109,7 +109,9 @@ export default defineSchema({
     .index("by_user_and_endedAt", ["userId", "endedAt"])
     .index("by_user_and_place", ["userId", "placeId"])
     .index("by_place", ["placeId"])
-    .index("by_createdAt", ["createdAt"]),
+    .index("by_createdAt", ["createdAt"])
+    // check-in-urile active (endedAt lipsa) ordonate dupa expirare: curatarea periodica le gaseste exact
+    .index("by_endedAt_and_expiresAt", ["endedAt", "expiresAt"]),
 
   // Cereri de revendicare a unui loc (B14), aprobate sau respinse de admin.
   ownerClaims: defineTable({
